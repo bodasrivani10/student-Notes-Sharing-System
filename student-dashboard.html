@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student Dashboard - StudyShare</title>
   <link rel="stylesheet" href="Style.css">
 </head>
+
 <body>
 
   <header class="dashboard-nav">
@@ -27,7 +29,8 @@
         <strong id="userName">Student</strong>
         <small id="userYear" style="display:block; color:#64748b; font-size:11px;"></small>
       </div>
-      <a href="#" onclick="logout()" style="margin-left:.8rem; font-size:.85rem; color:#ef4444; font-weight:700;" title="Logout">⎋ Logout</a>
+      <a href="#" onclick="logout()" style="margin-left:.8rem; font-size:.85rem; color:#ef4444; font-weight:700;"
+        title="Logout">⎋ Logout</a>
     </div>
   </header>
 
@@ -71,7 +74,8 @@
         <a href="upload.html" class="btn-primary" style="padding:14px; justify-content:center; gap:8px;">
           📤 <span>Upload Notes</span>
         </a>
-        <a href="search.html" class="btn-outline" style="padding:14px; justify-content:center; gap:8px; border-color:#6366f1; color:#6366f1;">
+        <a href="search.html" class="btn-outline"
+          style="padding:14px; justify-content:center; gap:8px; border-color:#6366f1; color:#6366f1;">
           🔍 <span>Search Notes</span>
         </a>
         <a href="my-notes.html" class="btn-outline" style="padding:14px; justify-content:center; gap:8px;">
@@ -86,7 +90,8 @@
       </div>
       <form class="big-search" onsubmit="goToSearch(event)">
         <span>🔍</span>
-        <input id="dashboardSearch" type="text" placeholder="Search for Data Structures, DBMS, Machine Learning, Operating Systems...">
+        <input id="dashboardSearch" type="text"
+          placeholder="Search for Data Structures, DBMS, Machine Learning, Operating Systems...">
         <button type="submit">Search Notes</button>
       </form>
     </section>
@@ -123,21 +128,21 @@
         const uniqueSubjects = [...new Set(allNotes.map(n => n.subject))].length;
 
         document.getElementById('statTotalAvailable').textContent = allNotes.length;
-        document.getElementById('statMyNotes').textContent        = myNotes.length;
-        document.getElementById('statDownloads').textContent      = totalDl;
-        document.getElementById('statSubjects').textContent       = uniqueSubjects;
+        document.getElementById('statMyNotes').textContent = myNotes.length;
+        document.getElementById('statDownloads').textContent = totalDl;
+        document.getElementById('statSubjects').textContent = uniqueSubjects;
 
         // ── Recent Notes (latest 3) ──
         const grid = document.getElementById('recentNotesGrid');
         grid.innerHTML = '';
-        const recent = [...allNotes].sort((a,b) => new Date(b.uploadedAt) - new Date(a.uploadedAt)).slice(0, 3);
+        const recent = [...allNotes].sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt)).slice(0, 3);
 
         if (recent.length === 0) {
           grid.innerHTML = `<p style="grid-column:1/-1; color:#64748b; padding:2rem 0; text-align:center;">No notes uploaded yet. <a href="upload.html" style="color:#6366f1;">Upload the first note →</a></p>`;
         } else {
           recent.forEach(note => {
             const iconCls = fileIconClass(note.fileName);
-            const label   = fileTypeLabel(note.fileName);
+            const label = fileTypeLabel(note.fileName);
             const card = document.createElement('div');
             card.className = 'note-card';
             card.innerHTML = `
@@ -161,7 +166,7 @@
           });
         }
 
-        window.downloadDashboardNote = async function(id) {
+        window.downloadDashboardNote = async function (id) {
           const note = allNotes.find(n => String(n.id) === String(id));
           if (note) {
             try {
@@ -175,8 +180,9 @@
         }
       }
 
-      loadDashboard().catch(() => {});
+      loadDashboard().catch(() => { });
     }
   </script>
 </body>
+
 </html>
