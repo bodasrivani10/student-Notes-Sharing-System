@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search Notes - StudyShare</title>
+<link rel="stylesheet" href="Style.css">
+<style>
+  .search-header-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 32px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: var(--bg-main);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 6px 16px;
+    transition: all 0.25s ease;
+  }
+
+  .search-input-wrapper:focus-within {
+    border-color: var(--primary);
+    background: var(--surface);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+  }
+
+  .search-input-wrapper input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    padding: 10px;
+    font-size: 15px;
+    color: var(--text-main);
+  }
+
+  .clear-search-btn {
+    background: #cbd5e1;
+    color: #334155;
+    border: none;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .filter-pills-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+
+  .format-pill {
+    padding: 6px 14px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .format-pill:hover, .format-pill.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-color: var(--primary-border);
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal-box {
+    background: var(--surface);
+    border-radius: var(--radius-xl);
+    max-width: 580px;
+    width: 100%;
+    padding: 28px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border);
+    position: relative;
+    animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<header class="dashboard-nav">
+  <div class="logo">
+    <div class="logo-icon">S</div>
+    <div><h2>StudyShare</h2><span>Student Portal</span></div>
+  </div>
+  <nav>
+    <a href="student-dashboard.html">Dashboard</a>
+    <a class="active" href="search.html">Search Notes</a>
+    <a href="upload.html">Upload Notes</a>
+    <a href="my-notes.html">My Notes</a>
+  </nav>
+  <div class="user-menu">
+    <div class="avatar" id="userAvatar">S</div>
+    <div><strong id="userName">Student</strong><small id="userYear" style="display:block; color:var(--text-muted); font-size:11px;"></small></div>
+    <a href="#" onclick="logout()" style="margin-left:.6rem; font-size:.85rem; color:var(--danger); font-weight:700;">⎋ Logout</a>
+  </div>
+</header>
+
+<main class="dashboard-container">
+
+  <!-- Search Header Box -->
+  <div class="search-header-box">
+    <div style="margin-bottom: 16px;">
+      <span class="badge">NOTE LIBRARY</span>
+      <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main); margin-top: 4px;">Search Academic Notes</h1>
+    </div>
+
+    <!-- Live Search Bar -->
+    <div class="search-input-wrapper">
+      <span style="font-size: 18px; color: var(--text-muted); margin-right: 6px;">🔍</span>
+      <input id="noteSearch" type="text" placeholder="Search by title, subject, semester, description, or student name..." oninput="handleSearchInput()">
+      <button type="button" id="btnClearSearch" class="clear-search-btn" onclick="clearSearchInput()">✕</button>
+    </div>
+
+    <!-- Filters Row -->
+    <div class="filter-pills-row">
+      <!-- Subject Filter -->
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Subject:</label>
+        <select id="subjectFilter" onchange="filterNotes()" style="padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; outline: none; background: var(--surface);">
+          <option value="">All Subjects</option>
+          <option value="Data Structures">Data Structures</option>
+          <option value="Database Management">Database Management</option>
+          <option value="Machine Learning">Machine Learning</option>
+          <option value="Operating Systems">Operating Systems</option>
+          <option value="Computer Networks">Computer Networks</option>
+          <option value="Python Programming">Python Programming</option>
+          <option value="Mathematics">Mathematics</option>
+          <option value="Web Technologies">Web Technologies</option>
+        </select>
+      </div>
+
+      <!-- Semester Filter -->
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Semester:</label>
+        <select id="semesterFilter" onchange="filterNotes()" style="padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; outline: none; background: var(--surface);">
+          <option value="">All Semesters</option>
+          <option value="Semester 1">Semester 1</option>
+          <option value="Semester 2">Semester 2</option>
+          <option value="Semester 3">Semester 3</option>
+          <option value="Semester 4">Semester 4</option>
+          <option value="Semester 5">Semester 5</option>
+          <option value="Semester 6">Semester 6</option>
+          <option value="Semester 7">Semester 7</option>
+          <option value="Semester 8">Semester 8</option>
+        </select>
+      </div>
+
+      <!-- Format Filter Pills -->
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Format:</label>
+        <button type="button" class="format-pill active" onclick="setFormatPill('', this)">All</button>
+        <button type="button" class="format-pill" onclick="setFormatPill('pdf', this)">PDF</button>
+        <button type="button" class="format-pill" onclick="setFormatPill('doc', this)">DOC / DOCX</button>
+        <button type="button" class="format-pill" onclick="setFormatPill('ppt', this)">PPT / PPTX</button>
+      </div>
+
+      <!-- Sort Filter -->
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+        <label style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Sort:</label>
+        <select id="sortFilter" onchange="filterNotes()" style="padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; outline: none; background: var(--surface);">
+          <option value="latest">Latest Uploaded</option>
+          <option value="downloads">Most Downloaded</option>
+          <option value="title">Title (A-Z)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Count Header -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h2 style="font-size: 18px; font-weight: 800; color: var(--text-main);">Available Notes</h2>
+    <span id="noteCountBadge" style="font-size: 13px; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 4px 12px; border-radius: 99px;">0 notes</span>
+  </div>
+
+  <!-- Notes Grid -->
+  <section class="notes-grid" id="notesGridContainer"></section>
+
+</main>
+
+<!-- Note Quick View Modal -->
+<div class="modal-overlay" id="quickViewModal">
+  <div class="modal-box">
+    <button type="button" onclick="closeQuickViewModal()" style="position: absolute; top: 18px; right: 18px; background: transparent; border: none; font-size: 18px; cursor: pointer; color: var(--text-muted);">✕</button>
+
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+      <div class="file-icon pdf" id="modalFileIcon">PDF</div>
+      <div>
+        <span class="subject-tag" id="modalSubjectTag">Subject</span>
+        <h3 id="modalNoteTitle" style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-top: 2px;">Note Title</h3>
+      </div>
+    </div>
+
+    <div style="background: var(--bg-main); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px; font-size: 13px; color: var(--text-muted); line-height: 1.6;" id="modalNoteDesc">
+      Description details...
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; margin-bottom: 24px;">
+      <div><strong>Uploaded By:</strong> <span id="modalUploader">Student</span></div>
+      <div><strong>Semester / Unit:</strong> <span id="modalSemester">Semester</span></div>
+      <div><strong>File Name:</strong> <span id="modalFileName">file.pdf</span></div>
+      <div><strong>Downloads:</strong> <span id="modalDownloads">0</span></div>
+    </div>
+
+    <button type="button" id="modalDownloadBtn" class="btn-primary full-width" style="padding: 12px;">
+      ↓ Download Note File (PDF / PPT / DOC)
+    </button>
+  </div>
+</div>
+
+<script src="Script.js"></script>
+<script>
+  const user = authGuard('student');
+  if (user) {
+    document.getElementById('userName').textContent   = user.name || 'Student';
+    document.getElementById('userAvatar').textContent = (user.name || 'S')[0].toUpperCase();
+
+    let selectedFormatPill = '';
+
+    const savedKw = localStorage.getItem('ss_searchKeyword');
+    if (savedKw) {
+      document.getElementById('noteSearch').value = savedKw;
+      localStorage.removeItem('ss_searchKeyword');
+    }
+
+  function handleSearchInput() {
+    const input = document.getElementById('noteSearch');
+    const clearBtn = document.getElementById('btnClearSearch');
+    clearBtn.style.display = input.value ? 'flex' : 'none';
+    filterNotes();
+  }
+
+  function clearSearchInput() {
+    const input = document.getElementById('noteSearch');
+    input.value = '';
+    document.getElementById('btnClearSearch').style.display = 'none';
+    filterNotes();
+  }
+
+  function setFormatPill(fmt, btn) {
+    selectedFormatPill = fmt;
+    document.querySelectorAll('.format-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    filterNotes();
+  }
+
+  async function filterNotes() {
+    const kw     = document.getElementById('noteSearch').value.toLowerCase().trim();
+    const sub    = document.getElementById('subjectFilter').value.toLowerCase();
+    const sem    = document.getElementById('semesterFilter').value.toLowerCase();
+    const sortBy = document.getElementById('sortFilter').value;
+
+    let notesList;
+    try {
+      const params = new URLSearchParams();
+      if (kw) params.set('search', kw);
+      if (sub) params.set('subject', document.getElementById('subjectFilter').value);
+      if (sem) params.set('semester', document.getElementById('semesterFilter').value);
+      notesList = await getApiNotes(params.toString());
+    } catch (error) {
+      showToast('❌ ' + error.message, 'error');
+      return;
+    }
+
+    if (selectedFormatPill) {
+      notesList = notesList.filter(n => {
+        const ext = (n.fileName || '').split('.').pop().toLowerCase();
+        if (selectedFormatPill === 'pdf') return ext === 'pdf';
+        if (selectedFormatPill === 'doc') return ext === 'doc' || ext === 'docx';
+        if (selectedFormatPill === 'ppt') return ext === 'ppt' || ext === 'pptx';
+        return true;
+      });
+    }
+
+    if (sortBy === 'downloads') {
+      notesList.sort((a,b) => (b.downloads || 0) - (a.downloads || 0));
+    } else if (sortBy === 'title') {
+      notesList.sort((a,b) => a.title.localeCompare(b.title));
+    } else {
+      notesList.sort((a,b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+    }
+
+    renderNotesGrid(notesList);
+  }
+
+  function renderNotesGrid(notes) {
+    const container = document.getElementById('notesGridContainer');
+    const badge     = document.getElementById('noteCountBadge');
+    container.innerHTML = '';
+    badge.textContent   = notes.length + ' note' + (notes.length !== 1 ? 's' : '');
+
+    if (notes.length === 0) {
+      container.innerHTML = `
+        <div style="grid-column: 1/-1; text-align: center; padding: 4rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);">
+          <p style="font-size: 3rem; margin-bottom: 10px;">📭</p>
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-bottom: 6px;">No notes found matching your search.</h3>
+          <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 18px;">Try adjusting your semester, subject, or keyword filters.</p>
+          <button type="button" class="btn-primary" onclick="resetAllFilters()">Reset Filters</button>
+        </div>
+      `;
+      return;
+    }
+
+    notes.forEach(note => {
+      const iconCls = fileIconClass(note.fileName);
+      const label   = fileTypeLabel(note.fileName);
+      const card    = document.createElement('div');
+      card.className = 'note-card';
+
+      card.innerHTML = `
+        <div class="note-top">
+          <div class="file-icon ${iconCls}">${label}</div>
+          <span style="font-size: 11px; color: var(--text-muted); font-weight: 500;">${formatTime(note.uploadedAt)}</span>
+        </div>
+        <span class="subject-tag">${escapeHtml(note.subject)}</span>
+        <h3>${escapeHtml(note.title)}</h3>
+        <p>${escapeHtml(note.description || 'No description provided.')}</p>
+
+        <div class="note-meta">
+          <span>👤 ${escapeHtml(note.uploadedByName || 'Student')} (${escapeHtml(note.studentId || 'STU')})</span>
+          <span style="font-weight:700; color:var(--primary);">📅 ${escapeHtml(note.semester || 'Academic')}</span>
+        </div>
+
+        <div class="note-meta" style="margin-top: -6px;">
+          <span>📄 ${escapeHtml(note.fileName || label)}</span>
+          <span style="color: var(--primary); font-weight: 600;">📥 ${note.downloads || 0} downloads</span>
+        </div>
+
+        <div class="note-actions" style="margin-top: 10px;">
+          <button class="btn-outline btn-prev" style="flex: 1;">👁️ Preview</button>
+          <button class="btn-primary btn-dl" style="flex: 1.4;">↓ Download</button>
+        </div>
+      `;
+
+      const prevBtn = card.querySelector('.btn-prev');
+      prevBtn.onclick = () => openQuickViewModal(note.id);
+
+      const dlBtn = card.querySelector('.btn-dl');
+      dlBtn.onclick = function() { downloadSearchNote(note.id, this); };
+
+      container.appendChild(card);
+    });
+  }
+
+  function resetAllFilters() {
+    document.getElementById('noteSearch').value = '';
+    document.getElementById('subjectFilter').value = '';
+    document.getElementById('semesterFilter').value = '';
+    document.getElementById('sortFilter').value = 'latest';
+    selectedFormatPill = '';
+    document.querySelectorAll('.format-pill').forEach((p, idx) => {
+      p.classList.toggle('active', idx === 0);
+    });
+    handleSearchInput();
+  }
+
+  async function downloadSearchNote(id, btn) {
+    const notes = await getApiNotes();
+    const note = notes.find(n => String(n.id) === String(id));
+    if (note) {
+      try {
+        await downloadApiNote(note.id, note.fileName);
+      } catch (error) {
+        showToast('❌ ' + error.message, 'error');
+        return;
+      }
+
+      if (btn) {
+        btn.textContent = '✓ Downloaded';
+        btn.style.background = 'var(--success)';
+        setTimeout(() => {
+          btn.textContent = '↓ Download';
+          btn.style.background = 'var(--primary)';
+          filterNotes();
+        }, 1800);
+      }
+      showToast('✅ Download started for ' + note.fileName, 'success');
+    }
+  }
+
+  async function openQuickViewModal(id) {
+    const notes = await getApiNotes();
+    const note = notes.find(n => String(n.id) === String(id));
+    if (!note) return;
+
+    document.getElementById('modalNoteTitle').textContent = note.title;
+    document.getElementById('modalSubjectTag').textContent = note.subject;
+    document.getElementById('modalNoteDesc').textContent   = note.description || 'No description provided for this note.';
+    document.getElementById('modalUploader').textContent   = (note.uploadedByName || 'Student') + ' (' + (note.studentId || 'STU') + ')';
+    document.getElementById('modalSemester').textContent   = note.semester || 'Academic';
+    document.getElementById('modalFileName').textContent   = note.fileName || 'document.pdf';
+    document.getElementById('modalDownloads').textContent  = (note.downloads || 0) + ' downloads';
+
+    const modalIcon = document.getElementById('modalFileIcon');
+    modalIcon.textContent = fileTypeLabel(note.fileName);
+    modalIcon.className   = 'file-icon ' + fileIconClass(note.fileName);
+
+    const downloadBtn = document.getElementById('modalDownloadBtn');
+    downloadBtn.onclick = function() {
+      downloadSearchNote(id, null);
+      closeQuickViewModal();
+    };
+
+    document.getElementById('quickViewModal').classList.add('active');
+  }
+
+  function closeQuickViewModal() {
+    document.getElementById('quickViewModal').classList.remove('active');
+  }
+
+  filterNotes();
+  }
+</script>
+</body>
+</html>

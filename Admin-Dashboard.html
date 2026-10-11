@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard - StudyShare</title>
+<link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<header class="dashboard-nav" style="border-bottom: 2px solid #10b981;">
+  <div class="logo">
+    <div class="logo-icon" style="background:#10b981;">S</div>
+    <div><h2>StudyShare</h2><span style="color:#10b981; font-weight:700;">Admin Portal</span></div>
+  </div>
+  <nav>
+    <a class="active" href="admin-dashboard.html">Dashboard</a>
+    <a href="students.html">Registered Students</a>
+    <a href="manage-notes.html">All Uploaded Notes</a>
+    <a href="activity.html">Activity Log</a>
+  </nav>
+  <div class="user-menu">
+    <div class="avatar" style="background:#10b981;">A</div>
+    <strong id="adminName">Administrator</strong>
+    <a href="#" onclick="logout()" style="margin-left:.8rem; font-size:.85rem; color:#ef4444; font-weight:700;">⎋ Logout</a>
+  </div>
+</header>
+
+<main class="dashboard-container">
+
+  <section class="welcome-section">
+    <div>
+      <span class="badge" style="background:#e6f4ea; color:#059669;">SYSTEM ADMINISTRATOR</span>
+      <h1>Admin Control Panel</h1>
+    </div>
+  </section>
+
+  <!-- Stat Cards -->
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e6f4ea;">👨‍🎓</div>
+      <div>
+        <span>Total Registered Students</span>
+        <strong id="statStudentsCount">0</strong>
+        <small id="statActiveStudents" style="color:#10b981; display:block; font-size:11px;"></small>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#eeecff;">📚</div>
+      <div>
+        <span>Total Uploaded Notes</span>
+        <strong id="statNotesCount">0</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e0f2fe;">📥</div>
+      <div>
+        <span>Total System Downloads</span>
+        <strong id="statDownloadsCount">0</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fef3c7;">📋</div>
+      <div>
+        <span>Activity Log Events</span>
+        <strong id="statActivityCount">0</strong>
+      </div>
+    </div>
+  </section>
+
+  <div class="admin-grid">
+
+    <div class="admin-panel">
+      <div class="section-title">
+        <div><h2>Recent System Activity</h2></div>
+        <a href="activity.html" style="color:#059669;">View Full Log →</a>
+      </div>
+      <div class="activity-list" id="recentActivityList"></div>
+    </div>
+
+  </div>
+
+</main>
+
+<script src="Script.js"></script>
+<script>
+  const admin = authGuard('admin');
+  if (admin) {
+    document.getElementById('adminName').textContent = admin.name || 'Administrator';
+
+    async function loadAdminDashboard() {
+      let studentsList = [];
+      let notesList = [];
+      let activities = [];
+
+      try {
+        const [studentsData, notesData, activityData] = await Promise.all([
+          apiFetch('/dashboard/students'),
+          apiFetch('/notes'),
+          apiFetch('/dashboard/activities?limit=10')
+        ]);
+
+        studentsList = studentsData.students || [];
+        notesList = notesData.notes || [];
+        activities = activityData.activities || [];
+      } catch (error) {
+        studentsList = getStudents();
+        notesList = getNotes();
+        activities = getActivities();
+      }
+
+      const activeCount = studentsList.filter(s => (s.status || 'active') !== 'inactive').length;
+      const totalDownloads = notesList.reduce((sum, n) => sum + (n.downloads || 0), 0);
+
+      document.getElementById('statStudentsCount').textContent = studentsList.length;
+      document.getElementById('statActiveStudents').textContent = activeCount + ' active account' + (activeCount !== 1 ? 's' : '');
+      document.getElementById('statNotesCount').textContent    = notesList.length;
+      document.getElementById('statDownloadsCount').textContent = totalDownloads;
+      document.getElementById('statActivityCount').textContent  = activities.length;
+
+      const listContainer = document.getElementById('recentActivityList');
+      const recentActs = activities.slice(0, 6);
+
+      if (recentActs.length === 0) {
+        listContainer.innerHTML = `<p style="color:#64748b; font-size:13px; padding:15px 0;">No system activities recorded yet.</p>`;
+      } else {
+        listContainer.innerHTML = '';
+        const iconsMap = {
+          'Student registration': '👤',
+          'Student login': '🔐',
+          'Admin login': '🛡️',
+          'Note Upload': '⬆️',
+          'Note Download': '📥',
+          'Note Edit': '✏️',
+          'Note Deletion': '🗑️',
+          'Student Activation': '🔓',
+          'Student Deactivation': '🔒',
+          'Student Account Deletion': '🗑️'
+        };
+
+        recentActs.forEach(act => {
+          const icon = iconsMap[act.action] || '📌';
+          const timeStr = act.created_at || act.dateTime;
+          const div = document.createElement('div');
+          div.className = 'timeline-item';
+          div.innerHTML = `
+            <div class="timeline-dot">${icon}</div>
+            <div class="timeline-content">
+              <h3>${act.action || 'System Action'}</h3>
+              <p>${act.description || ''}</p>
+              <span>👤 ${act.user_name || act.user || 'System'} (${act.role || ''}) • ${formatTime(timeStr)}</span>
+            </div>
+          `;
+          listContainer.appendChild(div);
+        });
+      }
+    }
+
+    loadAdminDashboard();
+  }
+</script>
+</body>
+</html>

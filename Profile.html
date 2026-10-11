@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile - StudyShare</title>
+  <link rel="stylesheet" href="Style.css">
+</head>
+
+<body>
+
+  <header class="dashboard-nav">
+    <div class="logo">
+      <div class="logo-icon">S</div>
+      <div>
+        <h2>StudyShare</h2><span>Student Portal</span>
+      </div>
+    </div>
+    <nav>
+      <a href="student-dashboard.html">Dashboard</a>
+      <a href="search.html">Search Notes</a>
+      <a href="upload.html">Upload Notes</a>
+      <a href="my-notes.html">My Notes</a>
+    </nav>
+    <div class="user-menu">
+      <div class="avatar" id="userAvatar">S</div>
+      <strong id="userName">Student</strong>
+      <a href="#" onclick="logout()" style="margin-left:.6rem; font-size:.85rem; color:#ef4444; font-weight:700;">⎋
+        Logout</a>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+
+    <section class="page-heading center">
+      <span class="badge">MY ACCOUNT</span>
+      <h1>Student Profile</h1>
+      <p>Your account information on StudyShare.</p>
+    </section>
+
+    <div class="profile-card"
+      style="max-width:560px; margin:0 auto; background:white; padding:30px; border-radius:18px; border:1px solid #e8e8f0;">
+      <div id="avatarBig"
+        style="width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,#5b4bdb,#8b5cf6); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; color:white; margin:0 auto 16px;">
+        S</div>
+
+      <div style="text-align:center; margin-bottom:24px;">
+        <h2 id="profileName" style="font-size:22px; margin-bottom:4px; color:#1e293b;">Student</h2>
+        <p id="profileEmail" style="color:#64748b; font-size:14px; margin:0;">student@example.com</p>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:24px;">
+        <div style="background:#f0efff; border-radius:12px; padding:12px; text-align:center;">
+          <strong id="pNotes" style="font-size:20px; color:#5b4bdb; display:block;">0</strong>
+          <span style="font-size:11px; color:#64748b;">Uploaded Notes</span>
+        </div>
+        <div style="background:#f0efff; border-radius:12px; padding:12px; text-align:center;">
+          <strong id="pDl" style="font-size:20px; color:#5b4bdb; display:block;">0</strong>
+          <span style="font-size:11px; color:#64748b;">Total Downloads</span>
+        </div>
+        <div style="background:#f0efff; border-radius:12px; padding:12px; text-align:center;">
+          <strong id="pSubj" style="font-size:20px; color:#5b4bdb; display:block;">0</strong>
+          <span style="font-size:11px; color:#64748b;">Subjects</span>
+        </div>
+      </div>
+
+      <div style="display:grid; gap:10px;">
+        <div
+          style="display:flex; justify-content:space-between; padding:12px; background:#f8fafc; border-radius:8px; font-size:13px;">
+          <span style="color:#64748b;">Full Name</span>
+          <strong id="pfName" style="color:#1e293b;">—</strong>
+        </div>
+        <div
+          style="display:flex; justify-content:space-between; padding:12px; background:#f8fafc; border-radius:8px; font-size:13px;">
+          <span style="color:#64748b;">Student ID</span>
+          <strong id="pfId" style="color:#5b4bdb;">—</strong>
+        </div>
+        <div
+          style="display:flex; justify-content:space-between; padding:12px; background:#f8fafc; border-radius:8px; font-size:13px;">
+          <span style="color:#64748b;">Email Address</span>
+          <strong id="pfEmail" style="color:#1e293b;">—</strong>
+        </div>
+        <div
+          style="display:flex; justify-content:space-between; padding:12px; background:#f8fafc; border-radius:8px; font-size:13px;">
+          <span style="color:#64748b;">Branch</span>
+          <strong id="pfBranch" style="color:#1e293b;">—</strong>
+        </div>
+        <div
+          style="display:flex; justify-content:space-between; padding:12px; background:#f8fafc; border-radius:8px; font-size:13px;">
+          <span style="color:#64748b;">Year</span>
+          <strong id="pfYear" style="color:#1e293b;">—</strong>
+        </div>
+        <div
+          style="display:flex; justify-content:space-between; padding:12px; background:#f8fafc; border-radius:8px; font-size:13px;">
+          <span style="color:#64748b;">Account Status</span>
+          <strong style="color:#10b981;">✓ Active Account</strong>
+        </div>
+      </div>
+
+      <div style="margin-top:24px; text-align:center;">
+        <a href="#" onclick="logout()" style="color:#ef4444; font-size:14px; font-weight:600;">⎋ Logout from this
+          account</a>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="Script.js"></script>
+  <script>
+    const user = authGuard('student');
+    if (user) {
+      document.getElementById('userName').textContent = user.name || 'Student';
+      document.getElementById('userAvatar').textContent = (user.name || 'S')[0].toUpperCase();
+      document.getElementById('avatarBig').textContent = (user.name || 'S')[0].toUpperCase();
+      document.getElementById('profileName').textContent = user.name || 'Student';
+      document.getElementById('profileEmail').textContent = user.email || '';
+      document.getElementById('pfName').textContent = user.name || '—';
+      document.getElementById('pfId').textContent = user.studentId || '—';
+      document.getElementById('pfEmail').textContent = user.email || '—';
+      document.getElementById('pfBranch').textContent = user.branch || 'General';
+      document.getElementById('pfYear').textContent = user.year || 'N/A';
+
+      async function loadProfileStats() {
+        let myNotes = [];
+        try {
+          const allNotes = await getApiNotes();
+          myNotes = allNotes.filter(n => n.uploadedBy === user.email);
+        } catch (e) {
+          const allNotes = getNotes();
+          myNotes = allNotes.filter(n => n.uploadedBy === user.email);
+        }
+        const dl = myNotes.reduce((s, n) => s + (n.downloads || 0), 0);
+        const subj = [...new Set(myNotes.map(n => n.subject))].length;
+
+        document.getElementById('pNotes').textContent = myNotes.length;
+        document.getElementById('pDl').textContent = dl;
+        document.getElementById('pSubj').textContent = subj;
+      }
+
+      loadProfileStats();
+    }
+  </script>
+</body>
+
+</html>

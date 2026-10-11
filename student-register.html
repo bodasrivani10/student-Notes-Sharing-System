@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration - StudyShare</title>
+  <link rel="stylesheet" href="Style.css">
+</head>
+<body class="auth-body">
+
+<div class="auth-container">
+
+    <div class="auth-brand">
+        <div class="logo-icon">S</div>
+        <h1>StudyShare</h1>
+        <p>Join the student note sharing community</p>
+    </div>
+
+    <div class="auth-card">
+
+        <div style="display:inline-flex; align-items:center; gap:6px; padding:4px 12px; background:rgba(99,102,241,0.1); color:#6366f1; border-radius:30px; font-size:12px; font-weight:700; margin-bottom:12px;">
+            🎓 STUDENT REGISTRATION
+        </div>
+
+        <h2 style="margin-bottom: 6px; font-size: 22px;">Create your account</h2>
+        <p class="auth-subtitle" style="color: #64748b; font-size: 13px; margin-bottom: 22px;">
+            Register to share and access study materials with your peers.
+        </p>
+
+        <form id="studentRegisterForm" onsubmit="handleStudentRegister(event)">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input id="reg_name" type="text" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label>Student ID *</label>
+                    <input id="reg_studentId" type="text" placeholder="STU002" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Email Address *</label>
+                <input id="reg_email" type="email" placeholder="student@example.com" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Branch</label>
+                    <select id="reg_branch">
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Information Technology">Information Technology</option>
+                        <option value="Data Science">Data Science</option>
+                        <option value="Electronics">Electronics</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Year</label>
+                    <select id="reg_year">
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Password *</label>
+                <input id="reg_password" type="password" placeholder="Create password" required>
+            </div>
+
+            <div class="form-group">
+                <label>Confirm Password *</label>
+                <input id="reg_confirm" type="password" placeholder="Confirm password" required>
+            </div>
+
+            <button class="btn-primary full-width" type="submit" style="padding: 12px; margin-top: 5px;">
+                Create Student Account →
+            </button>
+        </form>
+
+        <p class="auth-footer">
+            Already have an account?
+            <a href="login.html?role=student">Student Login</a>
+        </p>
+
+        <p style="text-align:center; margin-top:14px; font-size:13px;">
+            <a href="index.html" style="color:#64748b; text-decoration:none;">← Back to Home Page</a>
+        </p>
+
+    </div>
+
+</div>
+
+<script src="Script.js"></script>
+<script>
+  async function handleStudentRegister(event) {
+    event.preventDefault();
+
+    const name      = document.getElementById('reg_name').value.trim();
+    const studentId = document.getElementById('reg_studentId').value.trim();
+    const email     = document.getElementById('reg_email').value.trim().toLowerCase();
+    const branch    = document.getElementById('reg_branch').value;
+    const year      = document.getElementById('reg_year').value;
+    const password  = document.getElementById('reg_password').value;
+    const confirm   = document.getElementById('reg_confirm').value;
+
+    if (!name || !studentId || !email || !password || !confirm) {
+      showToast('❌ Please fill in all required fields.', 'error');
+      return;
+    }
+
+    if (password !== confirm) {
+      showToast('❌ Passwords do not match!', 'error');
+      return;
+    }
+
+    try {
+      await apiFetch('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name, studentId, email, password, branch, year, role: 'student' })
+      });
+      showToast('✅ Registration successful! Please log in with your credentials.', 'success');
+      setTimeout(() => { window.location.href = 'login.html?role=student'; }, 1200);
+    } catch (error) {
+      showToast('❌ ' + error.message, 'error');
+    }
+  }
+</script>
+
+</body>
+</html>
