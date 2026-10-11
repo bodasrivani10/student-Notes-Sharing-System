@@ -1,5 +1,5 @@
 const mysql = require('mysql2/promise');
-const sqlite3 = require('sqlite3').verbose();
+
 const path = require('path');
 const fs = require('fs');
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
