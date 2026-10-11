@@ -47,12 +47,18 @@
   --shadow-lg: 0 12px 32px -4px rgba(0,0,0,0.08), 0 4px 12px -2px rgba(0,0,0,0.04);
 }
 
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background-color: var(--bg-main);
   color: var(--text-main);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 a {
@@ -969,7 +975,7 @@ td {
     width: 100%;
   }
 
-  .auth-card, .upload-card, .profile-card, .form-container, .search-container {
+  .auth-card, .upload-card, .profile-card, .form-container, .form-card, .search-container, .search-header-box {
     width: 100% !important;
     max-width: 100% !important;
     padding: 18px 14px !important;
@@ -1006,9 +1012,33 @@ td {
   }
 }
 
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.form-page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  box-shadow: var(--shadow-sm);
+}
+
 @media (max-width: 600px) {
   .stats-grid { grid-template-columns: 1fr; }
   .notes-grid { grid-template-columns: 1fr; }
   .role-cards-wrapper { grid-template-columns: 1fr; }
   .form-row { grid-template-columns: 1fr; }
+  .quick-actions-grid { grid-template-columns: 1fr; }
+  .filter-pills-row { flex-direction: column; align-items: stretch; }
+  .filter-pills-row > div { width: 100%; }
+  .filter-pills-row select { width: 100%; }
 }

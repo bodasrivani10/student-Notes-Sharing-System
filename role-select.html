@@ -1,61 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Choose Role - StudyShare</title>
-<link rel="stylesheet" href="Style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Choose Role - StudyShare</title>
+  <link rel="stylesheet" href="Style.css">
 </head>
+
 <body class="role-select-body">
 
-<div class="role-select-wrapper" style="max-width:680px; margin:4rem auto; text-align:center;">
+  <div class="role-select-wrapper" style="max-width:680px; margin:4rem auto; text-align:center;">
 
-  <div class="role-brand">
-    <div class="logo-icon" style="margin:0 auto 12px; width:56px; height:56px; font-size:24px;">S</div>
-    <h1 style="color:#f8fafc; font-size:28px;">StudyShare</h1>
-    <p id="rolePageSubtitle" style="color:#94a3b8; font-size:15px; margin-top:4px;">Select your role to access your portal.</p>
+    <div class="role-brand">
+      <div class="logo-icon" style="margin:0 auto 12px; width:56px; height:56px; font-size:24px;">S</div>
+      <h1 style="color:#f8fafc; font-size:28px;">StudyShare</h1>
+      <p id="rolePageSubtitle" style="color:#94a3b8; font-size:15px; margin-top:4px;">Select your role to access your
+        portal.</p>
+    </div>
+
+    <div class="role-cards-wrapper" style="margin-top:30px;">
+      <!-- Student Card -->
+      <a class="role-select-card student-card" id="studentCard" href="login.html?role=student">
+        <div class="role-emoji-large">🎓</div>
+        <h3>Student</h3>
+        <p>Access, upload, search, download and manage study materials.</p>
+        <span class="btn-primary full-width">Continue as Student →</span>
+      </a>
+
+      <!-- Admin Card -->
+      <a class="role-select-card admin-card" id="adminCard" href="login.html?role=admin">
+        <div class="role-emoji-large">🛡️</div>
+        <h3>Administrator</h3>
+        <p>Manage registered students, moderate notes, and review activity logs.</p>
+        <span class="btn-primary full-width" style="background: linear-gradient(135deg,#10b981,#059669);">Continue as
+          Admin →</span>
+      </a>
+    </div>
+
+    <p style="margin-top:25px;">
+      <a href="index.html" style="color:#94a3b8; text-decoration:none; font-size:14px;">← Back to Home Page</a>
+    </p>
+
   </div>
 
-  <div class="role-cards-wrapper" style="margin-top:30px;">
-    <!-- Student Card -->
-    <a class="role-select-card student-card" id="studentCard" href="login.html?role=student">
-      <div class="role-emoji-large">🎓</div>
-      <h3>Student</h3>
-      <p>Access, upload, search, download and manage study materials.</p>
-      <span class="btn-primary full-width">Continue as Student →</span>
-    </a>
+  <script src="config.js"></script>
+  <script src="Script.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get('action') || 'login';
 
-    <!-- Admin Card -->
-    <a class="role-select-card admin-card" id="adminCard" href="login.html?role=admin">
-      <div class="role-emoji-large">🛡️</div>
-      <h3>Administrator</h3>
-      <p>Manage registered students, moderate notes, and review activity logs.</p>
-      <span class="btn-primary full-width" style="background: linear-gradient(135deg,#10b981,#059669);">Continue as Admin →</span>
-    </a>
-  </div>
-
-  <p style="margin-top:25px;">
-    <a href="index.html" style="color:#94a3b8; text-decoration:none; font-size:14px;">← Back to Home Page</a>
-  </p>
-
-</div>
-
-<script src="config.js"></script>
-<script src="Script.js"></script>
-<script>
-  const params = new URLSearchParams(window.location.search);
-  const action = params.get('action') || 'login';
-
-  const subtitle = document.getElementById('rolePageSubtitle');
-  if (action === 'register') {
-    subtitle.textContent = 'Choose your role to create an account.';
-    document.getElementById('studentCard').href = 'student-register.html';
-    document.getElementById('adminCard').href   = 'login.html?role=admin';
-  } else {
-    subtitle.textContent = 'Choose your role to login.';
-    document.getElementById('studentCard').href = 'login.html?role=student';
-    document.getElementById('adminCard').href   = 'login.html?role=admin';
-  }
-</script>
+    const subtitle = document.getElementById('rolePageSubtitle');
+    if (action === 'register') {
+      subtitle.textContent = 'Choose your role to create an account.';
+      document.getElementById('studentCard').href = 'student-register.html';
+      document.getElementById('adminCard').href = 'login.html?role=admin';
+    } else {
+      subtitle.textContent = 'Choose your role to login.';
+      document.getElementById('studentCard').href = 'login.html?role=student';
+      document.getElementById('adminCard').href = 'login.html?role=admin';
+    }
+  </script>
 </body>
+
 </html>
