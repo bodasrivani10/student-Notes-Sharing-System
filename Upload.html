@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload Notes - StudyShare</title>
+<link rel="stylesheet" href="Style.css">
+<style>
+  .upload-container {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  .dropzone-box {
+    position: relative;
+    border: 2px dashed #cbd5e1;
+    border-radius: var(--radius-lg);
+    padding: 36px 24px;
+    text-align: center;
+    background: #f8fafc;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+  }
+
+  .dropzone-box:hover, .dropzone-box.dragover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
+
+  .dropzone-box input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 10;
+  }
+
+  .file-preview-card {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    margin-top: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .file-preview-card.active {
+    display: flex;
+  }
+
+  .progress-container {
+    display: none;
+    margin-top: 18px;
+  }
+
+  .progress-bar-bg {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--primary), #818cf8);
+    border-radius: 99px;
+    transition: width 0.2s ease;
+  }
+</style>
+</head>
+<body>
+
+<header class="dashboard-nav">
+  <div class="logo">
+    <div class="logo-icon">S</div>
+    <div><h2>StudyShare</h2><span>Student Portal</span></div>
+  </div>
+  <nav>
+    <a href="student-dashboard.html">Dashboard</a>
+    <a href="search.html">Search Notes</a>
+    <a class="active" href="upload.html">Upload Notes</a>
+    <a href="my-notes.html">My Notes</a>
+  </nav>
+  <div class="user-menu">
+    <div class="avatar" id="userAvatar">S</div>
+    <div><strong id="userName">Student</strong><small id="userYear" style="display:block; color:var(--text-muted); font-size:11px;"></small></div>
+    <a href="#" onclick="logout()" style="margin-left:.6rem; font-size:.85rem; color:var(--danger); font-weight:700;">⎋ Logout</a>
+  </div>
+</header>
+
+<main class="dashboard-container upload-container">
+
+  <div style="margin-bottom: 24px;">
+    <span class="badge">SHARE STUDY MATERIAL</span>
+    <h1 style="font-size: 26px; font-weight: 800; color: var(--text-main); margin-top: 4px;">Upload Notes</h1>
+    <p style="color: var(--text-muted); font-size: 14px;">Publish academic notes for your peers to view and download.</p>
+  </div>
+
+  <div class="table-panel" style="padding: 32px; background: var(--surface);">
+    <form id="uploadForm" onsubmit="handleUploadSubmit(event)">
+
+      <div class="form-group">
+        <label>Note Title *</label>
+        <input id="noteTitle" type="text" placeholder="e.g. Data Structures Unit 3 Trees & Graphs Notes" required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Subject *</label>
+          <select id="noteSubject" required>
+            <option value="">Select Academic Subject</option>
+            <option value="Data Structures">Data Structures</option>
+            <option value="Database Management">Database Management</option>
+            <option value="Machine Learning">Machine Learning</option>
+            <option value="Operating Systems">Operating Systems</option>
+            <option value="Computer Networks">Computer Networks</option>
+            <option value="Python Programming">Python Programming</option>
+            <option value="Mathematics">Mathematics</option>
+            <option value="Web Technologies">Web Technologies</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Semester / Unit *</label>
+          <select id="noteSemester" required>
+            <option value="">Select Semester / Unit</option>
+            <option value="Semester 1">Semester 1</option>
+            <option value="Semester 2">Semester 2</option>
+            <option value="Semester 3">Semester 3</option>
+            <option value="Semester 4">Semester 4</option>
+            <option value="Semester 5">Semester 5</option>
+            <option value="Semester 6">Semester 6</option>
+            <option value="Semester 7">Semester 7</option>
+            <option value="Semester 8">Semester 8</option>
+            <option value="Unit 1">Unit 1</option>
+            <option value="Unit 2">Unit 2</option>
+            <option value="Unit 3">Unit 3</option>
+            <option value="Unit 4">Unit 4</option>
+            <option value="Unit 5">Unit 5</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Description (Optional)</label>
+        <textarea id="noteDesc" rows="3" placeholder="Brief overview of topics covered in this document..."></textarea>
+      </div>
+
+      <!-- Professional Dropzone File Upload -->
+      <div class="form-group">
+        <label>File Upload * (PDF, DOC, DOCX, PPT, PPTX — Max 50 MB)</label>
+
+        <div class="dropzone-box" id="dropzone">
+          <input type="file" id="noteFile" accept=".pdf,.doc,.docx,.ppt,.pptx" required>
+          <div id="dropzoneContent">
+            <div style="font-size: 36px; margin-bottom: 8px; color: var(--primary);">📤</div>
+            <strong style="display: block; font-size: 15px; color: var(--text-main); margin-bottom: 4px;">
+              Drag and drop your file here, or <span style="color: var(--primary); text-decoration: underline;">browse</span>
+            </strong>
+            <span style="font-size: 12px; color: var(--text-muted);">
+              Supported formats: PDF, DOC, DOCX, PPT, PPTX (Up to 50 MB)
+            </span>
+          </div>
+        </div>
+
+        <!-- File Preview Card -->
+        <div class="file-preview-card" id="filePreviewCard">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="file-icon pdf" id="fileTypeIcon">PDF</div>
+            <div>
+              <strong id="previewFileName" style="display: block; font-size: 14px; color: var(--text-main);">filename.pdf</strong>
+              <small id="previewFileSize" style="color: var(--text-muted); font-size: 12px;">3.4 MB</small>
+            </div>
+          </div>
+          <button type="button" onclick="clearSelectedFile()" style="background: transparent; border: none; color: var(--danger); font-weight: 700; font-size: 13px; cursor: pointer; padding: 6px 12px; border-radius: 6px;">
+            ✕ Remove File
+          </button>
+        </div>
+
+        <div id="uploadFileError" style="color: var(--danger); font-size: 13px; font-weight: 600; margin-top: 8px;"></div>
+      </div>
+
+      <!-- Upload Progress Indicator -->
+      <div class="progress-container" id="progressContainer">
+        <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">
+          <span id="progressStatus">Uploading file...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-top: 28px;">
+        <a href="student-dashboard.html" class="btn-outline" style="flex: 1; text-align: center;">Cancel</a>
+        <button type="submit" id="btnUploadSubmit" class="btn-primary" style="flex: 2; padding: 12px;">
+          Publish Notes →
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+</main>
+
+<script src="config.js"></script>
+<script src="Script.js"></script>
+<script>
+  const user = authGuard('student');
+  if (user) {
+    document.getElementById('userName').textContent   = user.name || 'Student';
+    document.getElementById('userYear').textContent   = (user.studentId ? 'ID: ' + user.studentId + ' • ' : '') + (user.branch || '');
+    document.getElementById('userAvatar').textContent = (user.name || 'S')[0].toUpperCase();
+
+    const dropzone      = document.getElementById('dropzone');
+    const fileInput     = document.getElementById('noteFile');
+    const previewCard   = document.getElementById('filePreviewCard');
+    const previewName   = document.getElementById('previewFileName');
+    const previewSize   = document.getElementById('previewFileSize');
+    const previewIcon   = document.getElementById('fileTypeIcon');
+    const errorMsg      = document.getElementById('uploadFileError');
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      }, false);
+    });
+
+    fileInput.addEventListener('change', handleFileSelected);
+
+    function handleFileSelected() {
+      errorMsg.textContent = '';
+      if (!fileInput.files || !fileInput.files[0]) {
+        clearSelectedFile();
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const validation = validateFile(file);
+
+      if (!validation.ok) {
+        errorMsg.textContent = validation.msg;
+        fileInput.value = '';
+        previewCard.classList.remove('active');
+        return;
+      }
+
+      const ext = (file.name || '').split('.').pop().toUpperCase();
+      const sizeFormatted = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+      previewIcon.textContent = ext || 'FILE';
+      previewIcon.className   = 'file-icon ' + fileIconClass(file.name);
+      previewName.textContent = file.name;
+      previewSize.textContent = sizeFormatted + ' • Ready to upload';
+
+      previewCard.classList.add('active');
+    }
+
+    function clearSelectedFile() {
+      fileInput.value = '';
+      previewCard.classList.remove('active');
+      errorMsg.textContent = '';
+    }
+
+    function handleUploadSubmit(e) {
+      e.preventDefault();
+
+      const file = fileInput.files[0];
+      if (!file) {
+        errorMsg.textContent = '❌ Please select a file to upload.';
+        showToast('❌ Please select a file to upload.', 'error');
+        return;
+      }
+
+      const check = validateFile(file);
+      if (!check.ok) {
+        errorMsg.textContent = check.msg;
+        showToast(check.msg, 'error');
+        return;
+      }
+
+      const title    = document.getElementById('noteTitle').value.trim();
+      const subject  = document.getElementById('noteSubject').value;
+      const semester = document.getElementById('noteSemester').value;
+      const desc     = document.getElementById('noteDesc').value.trim();
+
+      const btn = document.getElementById('btnUploadSubmit');
+      const progressContainer = document.getElementById('progressContainer');
+      const progressFill = document.getElementById('progressBarFill');
+      const progressPercent = document.getElementById('progressPercent');
+      const progressStatus = document.getElementById('progressStatus');
+
+      btn.disabled = true;
+      btn.textContent = 'Uploading...';
+      progressContainer.style.display = 'block';
+
+      let pct = 0;
+      const interval = setInterval(() => {
+        pct += 25;
+        progressFill.style.width = pct + '%';
+        progressPercent.textContent = pct + '%';
+
+        if (pct >= 100) {
+          clearInterval(interval);
+          progressStatus.textContent = 'Processing & saving file...';
+
+          finishUpload();
+        }
+      }, 100);
+
+      async function finishUpload() {
+        try {
+          const formData = new FormData();
+          formData.append('title', title);
+          formData.append('subject', subject);
+          formData.append('semester', semester);
+          formData.append('description', desc);
+          formData.append('file', file);
+          await apiFetch('/notes', { method: 'POST', body: formData });
+        } catch (error) {
+          // Fallback to local storage + indexedDB
+          const noteId = 'note_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+          try {
+            await saveNoteFile(noteId, file);
+          } catch (e) {}
+
+          const localNotes = getNotes();
+          const newNote = {
+            id: noteId,
+            title,
+            subject,
+            semester,
+            description: desc,
+            fileName: file.name,
+            fileType: file.type,
+            fileSize: file.size,
+            fileStorageKey: noteId,
+            uploadedBy: user.email,
+            uploadedByName: user.name,
+            studentId: user.studentId || 'STU',
+            uploadedAt: new Date().toISOString(),
+            downloads: 0,
+            status: 'approved'
+          };
+          localNotes.unshift(newNote);
+          saveNotes(localNotes);
+          logActivity(user.name, 'student', 'Note upload', 'Uploaded note: ' + title);
+        }
+
+        showToast('✅ Note published successfully!', 'success');
+
+        setTimeout(() => {
+          window.location.href = 'my-notes.html';
+        }, 1000);
+      }
+    }
+  }
+</script>
+</body>
+</html>

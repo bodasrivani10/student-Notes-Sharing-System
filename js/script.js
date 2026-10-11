@@ -1,0 +1,1 @@
+/* Shared browser-only script. */

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registered Students - StudyShare Admin</title>
+<link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<header class="dashboard-nav" style="border-bottom: 2px solid #10b981;">
+  <div class="logo">
+    <div class="logo-icon" style="background:#10b981;">S</div>
+    <div><h2>StudyShare</h2><span style="color:#10b981; font-weight:700;">Admin Portal</span></div>
+  </div>
+  <nav>
+    <a href="admin-dashboard.html">Dashboard</a>
+    <a class="active" href="students.html">Registered Students</a>
+    <a href="manage-notes.html">All Uploaded Notes</a>
+    <a href="activity.html">Activity Log</a>
+  </nav>
+  <div class="user-menu">
+    <div class="avatar" style="background:#10b981;">A</div>
+    <strong id="adminName">Administrator</strong>
+    <a href="#" onclick="logout()" style="margin-left:.8rem; font-size:.85rem; color:#ef4444; font-weight:700;">⎋ Logout</a>
+  </div>
+</header>
+
+<main class="dashboard-container">
+
+  <section class="page-heading">
+    <span class="badge" style="background:#e6f4ea; color:#059669;">USER MANAGEMENT</span>
+    <h1>Registered Students & Account Management</h1>
+  </section>
+
+  <div class="table-panel">
+    <div class="table-toolbar">
+      <div class="search-small">
+        🔍
+        <input id="studentSearch" type="text" placeholder="Search by name, student ID, or email..." oninput="renderStudentsTable()">
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <select id="statusFilter" onchange="renderStudentsTable()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+          <option value="">All Account Status</option>
+          <option value="active">Active Accounts</option>
+          <option value="inactive">Inactive / Deactivated</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="studentCountBar" style="padding:10px 22px; color:#64748b; font-size:13px; font-weight:600; border-bottom:1px solid #e8e8f0; background:#fafafd;"></div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Student Name</th>
+            <th>Student ID</th>
+            <th>Email Address</th>
+            <th>Branch / Year</th>
+            <th>Status</th>
+            <th>Registered Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="studentTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script src="config.js"></script>
+<script src="Script.js"></script>
+<script>
+  const admin = authGuard('admin');
+  if (admin) {
+    document.getElementById('adminName').textContent = admin.name || 'Administrator';
+
+    async function renderStudentsTable() {
+      const kw     = document.getElementById('studentSearch').value.toLowerCase().trim();
+      const status = document.getElementById('statusFilter').value.toLowerCase();
+      const tbody  = document.getElementById('studentTableBody');
+      tbody.innerHTML = '';
+
+      let studentsList;
+      try {
+        const data = await apiFetch('/dashboard/students');
+        studentsList = data.students || [];
+      } catch (error) {
+        studentsList = getStudents();
+      }
+
+      if (kw) {
+        studentsList = studentsList.filter(s =>
+          s.name.toLowerCase().includes(kw) ||
+          (s.studentId || '').toLowerCase().includes(kw) ||
+          s.email.toLowerCase().includes(kw) ||
+          (s.branch || '').toLowerCase().includes(kw)
+        );
+      }
+
+      if (status) {
+        studentsList = studentsList.filter(s => (s.status || 'active').toLowerCase() === status);
+      }
+
+      document.getElementById('studentCountBar').textContent =
+        studentsList.length + ' student account' + (studentsList.length !== 1 ? 's' : '') + ' listed';
+
+      if (studentsList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:3rem; color:#64748b;">No matching student accounts found.</td></tr>`;
+        return;
+      }
+
+      studentsList.forEach(s => {
+        const isActive = (s.status || 'active') !== 'inactive';
+        const initial  = (s.name || 'S')[0].toUpperCase();
+        const tr       = document.createElement('tr');
+
+        tr.innerHTML = `
+          <td>
+            <div class="table-user">
+              <div class="avatar" style="width:34px; height:34px; font-size:13px; background:#6366f1;">${initial}</div>
+              <div>
+                <strong>${s.name}</strong>
+              </div>
+            </div>
+          </td>
+          <td><strong style="color:#5b4bdb;">${s.studentId || 'STU'}</strong></td>
+          <td>${s.email}</td>
+          <td>${s.branch || 'General'} (${s.year || 'N/A'})</td>
+          <td>
+            <span class="status ${isActive ? 'active-status' : 'inactive-status'}">
+              ${isActive ? 'Active' : 'Inactive'}
+            </span>
+          </td>
+          <td>${formatTime(s.registeredAt)}</td>
+          <td>
+            <button class="action-btn" onclick="toggleStudentStatus('${s.id}', '${s.name.replace(/'/g, "\\'")}', '${s.email}', '${s.status || 'active'}')" style="${isActive ? 'color:#d97706;' : 'color:#10b981; font-weight:700;'}">
+              ${isActive ? '🔒 Deactivate' : '🔓 Activate'}
+            </button>
+            <button class="delete-icon" onclick="adminDeleteStudent('${s.id}', '${s.name.replace(/'/g, "\\'")}', '${s.email}')" title="Delete Account" style="color:#ef4444; font-weight:700;">🗑️ Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.toggleStudentStatus = async function(id, name, email, currentStatus) {
+      const newStatus = currentStatus === 'inactive' ? 'active' : 'inactive';
+      const confirmMsg = newStatus === 'inactive' ?
+        'Are you sure you want to DEACTIVATE student "' + name + '"? They will not be able to log in.' :
+        'Activate student account for "' + name + '"?';
+
+      if (!confirm(confirmMsg)) return;
+
+      try {
+        await apiFetch('/dashboard/students/' + id + '/status', { method: 'PATCH', body: JSON.stringify({ status: newStatus }) });
+      } catch (error) {
+        // Local fallback update
+        const localStudents = getStudents();
+        const st = localStudents.find(s => String(s.id) === String(id) || s.email === email);
+        if (st) {
+          st.status = newStatus;
+          saveStudents(localStudents);
+          logActivity(admin.name, 'admin', newStatus === 'inactive' ? 'Student Deactivation' : 'Student Activation', (newStatus === 'inactive' ? 'Deactivated' : 'Activated') + ' account: ' + name);
+        }
+      }
+
+      showToast('✅ Account status updated to ' + newStatus.toUpperCase(), 'success');
+      await renderStudentsTable();
+    };
+
+    window.adminDeleteStudent = async function(id, name, email) {
+      if (!confirm('Are you sure you want to DELETE student account for "' + name + '" (' + email + ')? This action cannot be undone.')) {
+        return;
+      }
+      try {
+        await apiFetch('/dashboard/students/' + id, { method: 'DELETE' });
+      } catch (error) {
+        // Local fallback deletion
+        const localStudents = getStudents().filter(s => String(s.id) !== String(id) && s.email !== email);
+        saveStudents(localStudents);
+        logActivity(admin.name, 'admin', 'Student Account Deletion', 'Deleted student account: ' + name);
+      }
+
+      showToast('🗑️ Student account deleted.', 'success');
+      await renderStudentsTable();
+    };
+
+    renderStudentsTable();
+  }
+</script>
+</body>
+</html>

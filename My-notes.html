@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Notes - StudyShare</title>
+<link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<header class="dashboard-nav">
+  <div class="logo">
+    <div class="logo-icon">S</div>
+    <div><h2>StudyShare</h2><span>Student Portal</span></div>
+  </div>
+  <nav>
+    <a href="student-dashboard.html">Dashboard</a>
+    <a href="search.html">Search Notes</a>
+    <a href="upload.html">Upload Notes</a>
+    <a class="active" href="my-notes.html">My Notes</a>
+  </nav>
+  <div class="user-menu">
+    <div class="avatar" id="userAvatar">S</div>
+    <strong id="userName">Student</strong>
+    <a href="#" onclick="logout()" style="margin-left:.6rem; font-size:.85rem; color:#ef4444; font-weight:700;">⎋ Logout</a>
+  </div>
+</header>
+
+<main class="dashboard-container">
+
+  <section class="welcome-section">
+    <div>
+      <span class="badge">MY LIBRARY</span>
+      <h1>My Uploaded Notes</h1>
+    </div>
+    <a href="upload.html" class="btn-primary">+ Upload New Note</a>
+  </section>
+
+  <div class="filter-bar">
+    <div class="search-small">
+      🔍
+      <input id="mySearch" type="text" placeholder="Search my notes..." oninput="renderMyNotes()">
+    </div>
+    <select id="mySubjectFilter" onchange="renderMyNotes()">
+      <option value="">All Subjects</option>
+      <option value="Data Structures">Data Structures</option>
+      <option value="Database Management">Database Management</option>
+      <option value="Machine Learning">Machine Learning</option>
+      <option value="Operating Systems">Operating Systems</option>
+      <option value="Computer Networks">Computer Networks</option>
+      <option value="Python Programming">Python Programming</option>
+      <option value="Mathematics">Mathematics</option>
+      <option value="Web Technologies">Web Technologies</option>
+    </select>
+  </div>
+
+  <div id="myNoteCountBar" style="color:#64748b; font-size:13px; font-weight:600; margin:10px 0 20px;"></div>
+
+  <section class="notes-grid" id="myNotesGrid"></section>
+
+</main>
+
+<!-- Quick Edit Note Modal -->
+<div class="modal-overlay" id="quickEditModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); backdrop-filter:blur(4px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+  <div class="modal-box" style="background:#fff; border-radius:18px; max-width:580px; width:100%; padding:28px; box-shadow:0 20px 40px rgba(0,0,0,0.3); border:1px solid #e2e8f0; position:relative;">
+    <button type="button" onclick="closeQuickEditModal()" style="position:absolute; top:18px; right:18px; background:transparent; border:none; font-size:18px; cursor:pointer; color:#64748b;">✕</button>
+
+    <div style="margin-bottom:20px;">
+      <span class="badge">QUICK EDIT</span>
+      <h2 style="font-size:20px; font-weight:800; color:#1e293b; margin-top:4px;">Edit Study Note</h2>
+    </div>
+
+    <form id="quickEditForm" onsubmit="handleQuickEditSubmit(event)">
+      <input type="hidden" id="quickEditNoteId">
+
+      <div class="form-group" style="margin-bottom:14px;">
+        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px; color:#334155;">Note Title *</label>
+        <input id="quickEditTitle" type="text" required style="width:100%; padding:10px 14px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
+      </div>
+
+      <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+        <div class="form-group">
+          <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px; color:#334155;">Subject *</label>
+          <select id="quickEditSubject" required style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
+            <option value="Data Structures">Data Structures</option>
+            <option value="Database Management">Database Management</option>
+            <option value="Machine Learning">Machine Learning</option>
+            <option value="Operating Systems">Operating Systems</option>
+            <option value="Computer Networks">Computer Networks</option>
+            <option value="Python Programming">Python Programming</option>
+            <option value="Mathematics">Mathematics</option>
+            <option value="Web Technologies">Web Technologies</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px; color:#334155;">Semester / Unit *</label>
+          <select id="quickEditSemester" required style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
+            <option value="Semester 1">Semester 1</option>
+            <option value="Semester 2">Semester 2</option>
+            <option value="Semester 3">Semester 3</option>
+            <option value="Semester 4">Semester 4</option>
+            <option value="Semester 5">Semester 5</option>
+            <option value="Semester 6">Semester 6</option>
+            <option value="Semester 7">Semester 7</option>
+            <option value="Semester 8">Semester 8</option>
+            <option value="Unit 1">Unit 1</option>
+            <option value="Unit 2">Unit 2</option>
+            <option value="Unit 3">Unit 3</option>
+            <option value="Unit 4">Unit 4</option>
+            <option value="Unit 5">Unit 5</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:14px;">
+        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px; color:#334155;">Description</label>
+        <textarea id="quickEditDesc" rows="3" placeholder="Update description..." style="width:100%; padding:10px 14px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;"></textarea>
+      </div>
+
+      <div class="form-group" style="margin-bottom:18px;">
+        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:4px; color:#334155;">Replace File (Optional — PDF, DOC, DOCX, PPT, PPTX)</label>
+        <input type="file" id="quickEditFileInput" accept=".pdf,.doc,.docx,.ppt,.pptx" style="width:100%; font-size:13px;">
+        <small style="color:#64748b; font-size:11px; display:block; margin-top:4px;">Leave blank if you don't want to replace the current document file.</small>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        <button type="button" onclick="closeQuickEditModal()" class="btn-outline" style="flex:1;">Cancel</button>
+        <button type="submit" class="btn-primary" style="flex:2;">Save Changes ✓</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="Script.js"></script>
+<script>
+  const user = authGuard('student');
+  if (user) {
+    document.getElementById('userName').textContent   = user.name || 'Student';
+    document.getElementById('userAvatar').textContent = (user.name || 'S')[0].toUpperCase();
+
+    let myNotesCache = [];
+
+    async function renderMyNotes() {
+      const kw  = document.getElementById('mySearch').value.toLowerCase().trim();
+      const sub = document.getElementById('mySubjectFilter').value.toLowerCase();
+      const grid = document.getElementById('myNotesGrid');
+      grid.innerHTML = '';
+
+      let myNotes = [];
+      try {
+        const queryStr = 'mine=true' + (user.email ? '&email=' + encodeURIComponent(user.email) : '');
+        myNotes = await getApiNotes(queryStr);
+      } catch (e) {}
+
+      if (!Array.isArray(myNotes) || myNotes.length === 0) {
+        let allNotes = await getApiNotes();
+        myNotes = allNotes.filter(n =>
+          (n.uploadedBy || '').toLowerCase() === (user.email || '').toLowerCase() ||
+          String(n.uploadedById || '') === String(user.id || '')
+        );
+      }
+      myNotesCache = myNotes;
+
+      if (kw) {
+        myNotes = myNotes.filter(n =>
+          n.title.toLowerCase().includes(kw) ||
+          (n.subject||'').toLowerCase().includes(kw) ||
+          (n.description||'').toLowerCase().includes(kw)
+        );
+      }
+      if (sub) {
+        myNotes = myNotes.filter(n => (n.subject||'').toLowerCase().includes(sub));
+      }
+
+      myNotes.sort((a,b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+      document.getElementById('myNoteCountBar').textContent = myNotes.length + ' note' + (myNotes.length !== 1 ? 's' : '') + ' in your library';
+
+      if (myNotes.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column:1/-1; text-align:center; padding:4rem 1rem; background:white; border:1px solid #e8e8f0; border-radius:16px;">
+            <p style="font-size:3rem; margin-bottom:10px;">📭</p>
+            <h3 style="font-size:1.2rem; color:#1e293b; margin-bottom:6px;">You haven't uploaded any notes yet.</h3>
+            <a href="upload.html" class="btn-primary">+ Upload Your First Note</a>
+          </div>
+        `;
+        return;
+      }
+
+      myNotes.forEach(note => {
+        const iconCls = fileIconClass(note.fileName);
+        const label   = fileTypeLabel(note.fileName);
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        card.innerHTML = `
+          <div class="note-top">
+            <div class="file-icon ${iconCls}">${label}</div>
+            <span class="status approved">Published</span>
+          </div>
+          <span class="subject-tag">${escapeHtml(note.subject)}</span>
+          <h3>${escapeHtml(note.title)}</h3>
+          <p>${escapeHtml(note.description || 'No description provided.')}</p>
+
+          <div class="note-meta">
+            <span>📄 ${escapeHtml(note.fileName || label)}</span>
+            <span>📅 ${escapeHtml(note.semester || 'Semester')}</span>
+          </div>
+          <div class="note-meta" style="margin-top:-8px;">
+            <span>📥 ${note.downloads || 0} downloads</span>
+            <span>🕒 ${formatTime(note.uploadedAt)}</span>
+          </div>
+
+          <div class="note-actions" style="margin-top:10px;">
+            <button class="btn-primary btn-dl" style="flex:1;">↓ Download</button>
+            <button class="btn-outline btn-edt" style="flex:1;">✏️ Edit</button>
+            <button class="btn-danger btn-del" style="flex:1;">🗑️ Delete</button>
+          </div>
+        `;
+
+        const dlBtn = card.querySelector('.btn-dl');
+        dlBtn.onclick = () => downloadMyNote(note.id, note.fileName);
+
+        const edtBtn = card.querySelector('.btn-edt');
+        edtBtn.onclick = () => openQuickEditModal(note.id);
+
+        const delBtn = card.querySelector('.btn-del');
+        delBtn.onclick = () => deleteMyNote(note.id, note.title);
+
+        grid.appendChild(card);
+      });
+    }
+
+    function ensureOption(selectEl, value) {
+      if (!value) return;
+      const exists = Array.from(selectEl.options).some(opt => opt.value.toLowerCase() === value.toLowerCase());
+      if (!exists) {
+        const newOpt = document.createElement('option');
+        newOpt.value = value;
+        newOpt.textContent = value;
+        selectEl.appendChild(newOpt);
+      }
+      selectEl.value = value;
+    }
+
+    function openQuickEditModal(id) {
+      const note = myNotesCache.find(n => String(n.id) === String(id));
+      if (!note) {
+        window.location.href = 'Edit-note.html?id=' + encodeURIComponent(id);
+        return;
+      }
+      document.getElementById('quickEditNoteId').value = note.id;
+      document.getElementById('quickEditTitle').value = note.title || '';
+      document.getElementById('quickEditDesc').value = note.description || '';
+      const fileIn = document.getElementById('quickEditFileInput');
+      if (fileIn) fileIn.value = '';
+
+      const subjectSel = document.getElementById('quickEditSubject');
+      const semesterSel = document.getElementById('quickEditSemester');
+      ensureOption(subjectSel, note.subject);
+      ensureOption(semesterSel, note.semester);
+
+      const modal = document.getElementById('quickEditModal');
+      modal.style.display = 'flex';
+    }
+
+    function closeQuickEditModal() {
+      document.getElementById('quickEditModal').style.display = 'none';
+    }
+
+    async function handleQuickEditSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('quickEditNoteId').value;
+      const title = document.getElementById('quickEditTitle').value.trim();
+      const subject = document.getElementById('quickEditSubject').value;
+      const semester = document.getElementById('quickEditSemester').value;
+      const description = document.getElementById('quickEditDesc').value.trim();
+      const fileInput = document.getElementById('quickEditFileInput');
+
+      if (!title || !subject || !semester) {
+        showToast('❌ Title, subject, and semester are required.', 'error');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('subject', subject);
+      formData.append('semester', semester);
+      formData.append('description', description);
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        const validation = validateFile(fileInput.files[0]);
+        if (!validation.ok) {
+          showToast(validation.msg, 'error');
+          return;
+        }
+        formData.append('file', fileInput.files[0]);
+      }
+
+      try {
+        await apiFetch('/notes/' + id, {
+          method: 'PUT',
+          body: formData
+        });
+        showToast('✅ Note updated successfully!', 'success');
+        closeQuickEditModal();
+        renderMyNotes();
+      } catch (error) {
+        // Local fallback edit
+        const localNotes = getNotes();
+        const noteIndex = localNotes.findIndex(n => String(n.id) === String(id));
+        if (noteIndex !== -1) {
+          localNotes[noteIndex].title = title;
+          localNotes[noteIndex].subject = subject;
+          localNotes[noteIndex].semester = semester;
+          localNotes[noteIndex].description = description;
+          if (fileInput && fileInput.files && fileInput.files[0]) {
+            localNotes[noteIndex].fileName = fileInput.files[0].name;
+            localNotes[noteIndex].fileType = fileInput.files[0].type;
+            localNotes[noteIndex].fileSize = fileInput.files[0].size;
+          }
+          saveNotes(localNotes);
+          logActivity(user.name, 'student', 'Note Edit', 'Updated note: ' + title);
+          showToast('✅ Note updated successfully!', 'success');
+          closeQuickEditModal();
+          renderMyNotes();
+        } else {
+          showToast('❌ ' + error.message, 'error');
+        }
+      }
+    }
+
+    async function downloadMyNote(id, fileName) {
+      try {
+        await downloadApiNote(id, fileName);
+        showToast('✅ Download started for ' + fileName, 'success');
+        setTimeout(() => { renderMyNotes(); }, 1000);
+      } catch (error) {
+        showToast('❌ ' + error.message, 'error');
+      }
+    }
+
+    async function deleteMyNote(id, title) {
+      const confirmTitle = title || 'this note';
+      if (!confirm('Are you sure you want to delete note "' + confirmTitle + '"? This will permanently remove it.')) {
+        return;
+      }
+
+      try {
+        await apiFetch('/notes/' + id, { method: 'DELETE' });
+      } catch (error) {
+        // Fallback to local storage deletion
+        const localNotes = getNotes().filter(n => String(n.id) !== String(id));
+        saveNotes(localNotes);
+        removeNoteFile(id);
+        logActivity(user.name, 'student', 'Note Deletion', 'Deleted note: ' + confirmTitle);
+      }
+
+      showToast('🗑️ Note deleted successfully.', 'success');
+      renderMyNotes();
+    }
+
+    (async function initializeMyNotes() {
+      try {
+        await migrateLegacyNotes(user);
+        await renderMyNotes();
+      } catch (error) {
+        await renderMyNotes();
+      }
+    })();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard - StudyShare</title>
+  <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+  <header class="dashboard-nav">
+    <div class="logo">
+      <div class="logo-icon">S</div>
+      <div>
+        <h2>StudyShare</h2><span>Student Portal</span>
+      </div>
+    </div>
+    <nav>
+      <a class="active" href="student-dashboard.html">Dashboard</a>
+      <a href="search.html">Search Notes</a>
+      <a href="upload.html">Upload Notes</a>
+      <a href="my-notes.html">My Notes</a>
+    </nav>
+    <div class="user-menu">
+      <div class="avatar" id="userAvatar">S</div>
+      <div>
+        <strong id="userName">Student</strong>
+        <small id="userYear" style="display:block; color:#64748b; font-size:11px;"></small>
+      </div>
+      <a href="#" onclick="logout()" style="margin-left:.8rem; font-size:.85rem; color:#ef4444; font-weight:700;" title="Logout">⎋ Logout</a>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+
+    <section class="welcome-section">
+      <div>
+        <span class="badge">STUDENT DASHBOARD</span>
+        <h1 id="welcomeHeading">Welcome back 👋</h1>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <a href="upload.html" class="btn-primary">+ Upload Notes</a>
+        <a href="search.html" class="btn-outline">🔍 Search Library</a>
+      </div>
+    </section>
+
+    <!-- Stat Cards -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">📚</div>
+        <div><span>Total Available Notes</span><strong id="statTotalAvailable">0</strong></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📤</div>
+        <div><span>My Uploaded Notes</span><strong id="statMyNotes">0</strong></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📥</div>
+        <div><span>Total Downloads</span><strong id="statDownloads">0</strong></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📖</div>
+        <div><span>Subjects Covered</span><strong id="statSubjects">0</strong></div>
+      </div>
+    </section>
+
+    <!-- Quick Action Buttons -->
+    <section style="background:white; border:1px solid #e8e8f0; border-radius:16px; padding:24px; margin-bottom:35px;">
+      <h3 style="font-size:16px; margin-bottom:14px; color:#1e293b;">⚡ Quick Actions</h3>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:15px;">
+        <a href="upload.html" class="btn-primary" style="padding:14px; justify-content:center; gap:8px;">
+          📤 <span>Upload Notes</span>
+        </a>
+        <a href="search.html" class="btn-outline" style="padding:14px; justify-content:center; gap:8px; border-color:#6366f1; color:#6366f1;">
+          🔍 <span>Search Notes</span>
+        </a>
+        <a href="my-notes.html" class="btn-outline" style="padding:14px; justify-content:center; gap:8px;">
+          📁 <span>My Notes</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="search-box-section">
+      <div>
+        <h2>What study material are you looking for?</h2>
+      </div>
+      <form class="big-search" onsubmit="goToSearch(event)">
+        <span>🔍</span>
+        <input id="dashboardSearch" type="text" placeholder="Search for Data Structures, DBMS, Machine Learning, Operating Systems...">
+        <button type="submit">Search Notes</button>
+      </form>
+    </section>
+
+    <section class="notes-section">
+      <div class="section-title">
+        <div>
+          <h2>Recent Notes</h2>
+        </div>
+        <a href="search.html">View All Library →</a>
+      </div>
+      <div class="notes-grid" id="recentNotesGrid"></div>
+    </section>
+
+  </main>
+
+  <script src="config.js"></script>
+  <script src="Script.js"></script>
+  <script>
+    // ── RBAC Guard ──
+    const user = authGuard('student');
+    if (!user) {
+      // Auth guard triggers redirect automatically
+    } else {
+      document.getElementById('userName').textContent = user.name || 'Student';
+      document.getElementById('userYear').textContent = (user.studentId ? 'ID: ' + user.studentId + ' • ' : '') + (user.branch || '');
+      document.getElementById('userAvatar').textContent = (user.name || 'S')[0].toUpperCase();
+      document.getElementById('welcomeHeading').textContent = 'Welcome back, ' + (user.name ? user.name.split(' ')[0] : 'Student') + ' 👋';
+
+      async function loadDashboard() {
+        const allNotes = await getApiNotes();
+        const myNotes = allNotes.filter(n => (n.uploadedBy || '').toLowerCase() === (user.email || '').toLowerCase());
+        const totalDl = allNotes.reduce((sum, n) => sum + (n.downloads || 0), 0);
+        const uniqueSubjects = [...new Set(allNotes.map(n => n.subject))].length;
+
+        document.getElementById('statTotalAvailable').textContent = allNotes.length;
+        document.getElementById('statMyNotes').textContent        = myNotes.length;
+        document.getElementById('statDownloads').textContent      = totalDl;
+        document.getElementById('statSubjects').textContent       = uniqueSubjects;
+
+        // ── Recent Notes (latest 3) ──
+        const grid = document.getElementById('recentNotesGrid');
+        grid.innerHTML = '';
+        const recent = [...allNotes].sort((a,b) => new Date(b.uploadedAt) - new Date(a.uploadedAt)).slice(0, 3);
+
+        if (recent.length === 0) {
+          grid.innerHTML = `<p style="grid-column:1/-1; color:#64748b; padding:2rem 0; text-align:center;">No notes uploaded yet. <a href="upload.html" style="color:#6366f1;">Upload the first note →</a></p>`;
+        } else {
+          recent.forEach(note => {
+            const iconCls = fileIconClass(note.fileName);
+            const label   = fileTypeLabel(note.fileName);
+            const card = document.createElement('div');
+            card.className = 'note-card';
+            card.innerHTML = `
+              <div class="note-top">
+                <div class="file-icon ${iconCls}">${label}</div>
+                <span style="font-size:11px; color:#64748b;">${formatTime(note.uploadedAt)}</span>
+              </div>
+              <span class="subject-tag">${note.subject}</span>
+              <h3>${note.title}</h3>
+              <p>${note.description || 'No description provided.'}</p>
+              <div class="note-meta">
+                <span>👤 ${note.uploadedByName || 'Student'}</span>
+                <span>${note.semester || 'Semester'}</span>
+              </div>
+              <div class="note-actions">
+                <button class="btn-outline" onclick="window.location.href='search.html'">View Details</button>
+                <button class="btn-primary" onclick="downloadDashboardNote('${note.id}')">↓ Download</button>
+              </div>
+            `;
+            grid.appendChild(card);
+          });
+        }
+
+        window.downloadDashboardNote = async function(id) {
+          const note = allNotes.find(n => String(n.id) === String(id));
+          if (note) {
+            try {
+              await downloadApiNote(note.id, note.fileName);
+              showToast('✅ Download started for ' + note.fileName, 'success');
+              loadDashboard();
+            } catch (error) {
+              showToast('❌ ' + error.message, 'error');
+            }
+          }
+        }
+      }
+
+      loadDashboard().catch(() => {});
+    }
+  </script>
+</body>
+</html>

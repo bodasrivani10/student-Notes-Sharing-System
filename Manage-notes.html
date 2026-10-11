@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>All Uploaded Notes - StudyShare Admin</title>
+<link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<header class="dashboard-nav" style="border-bottom: 2px solid #10b981;">
+  <div class="logo">
+    <div class="logo-icon" style="background:#10b981;">S</div>
+    <div><h2>StudyShare</h2><span style="color:#10b981; font-weight:700;">Admin Portal</span></div>
+  </div>
+  <nav>
+    <a href="admin-dashboard.html">Dashboard</a>
+    <a href="students.html">Registered Students</a>
+    <a class="active" href="manage-notes.html">All Uploaded Notes</a>
+    <a href="activity.html">Activity Log</a>
+  </nav>
+  <div class="user-menu">
+    <div class="avatar" style="background:#10b981;">A</div>
+    <strong id="adminName">Administrator</strong>
+    <a href="#" onclick="logout()" style="margin-left:.8rem; font-size:.85rem; color:#ef4444; font-weight:700;">⎋ Logout</a>
+  </div>
+</header>
+
+<main class="dashboard-container">
+
+  <section class="page-heading">
+    <span class="badge" style="background:#e6f4ea; color:#059669;">CONTENT MODERATION</span>
+    <h1>All Uploaded Notes</h1>
+  </section>
+
+  <div class="table-panel">
+    <div class="table-toolbar">
+      <div class="search-small">
+        🔍
+        <input id="notesSearch" type="text" placeholder="Search notes by title, subject or author..." oninput="renderAdminNotesTable()">
+      </div>
+
+      <select id="subjectFilter" onchange="renderAdminNotesTable()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+        <option value="">All Subjects</option>
+        <option value="Data Structures">Data Structures</option>
+        <option value="Database Management">Database Management</option>
+        <option value="Machine Learning">Machine Learning</option>
+        <option value="Operating Systems">Operating Systems</option>
+        <option value="Computer Networks">Computer Networks</option>
+        <option value="Python Programming">Python Programming</option>
+        <option value="Mathematics">Mathematics</option>
+        <option value="Web Technologies">Web Technologies</option>
+      </select>
+    </div>
+
+    <div id="notesCountBar" style="padding:10px 22px; color:#64748b; font-size:13px; font-weight:600; border-bottom:1px solid #e8e8f0; background:#fafafd;"></div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Note Title</th>
+            <th>Subject</th>
+            <th>Uploaded By</th>
+            <th>Student ID</th>
+            <th>File Name</th>
+            <th>Downloads</th>
+            <th>Upload Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="notesTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script src="config.js"></script>
+<script src="Script.js"></script>
+<script>
+  const admin = authGuard('admin');
+  if (admin) {
+    document.getElementById('adminName').textContent = admin.name || 'Administrator';
+
+    let cachedNotes = [];
+
+    async function renderAdminNotesTable() {
+      const kw  = document.getElementById('notesSearch').value.toLowerCase().trim();
+      const sub = document.getElementById('subjectFilter').value.toLowerCase();
+      const tbody = document.getElementById('notesTableBody');
+      tbody.innerHTML = '';
+
+      try {
+        cachedNotes = await getApiNotes();
+      } catch (error) {
+        cachedNotes = getNotes();
+      }
+
+      let notesList = [...cachedNotes];
+
+      if (kw) {
+        notesList = notesList.filter(n =>
+          n.title.toLowerCase().includes(kw) ||
+          (n.subject || '').toLowerCase().includes(kw) ||
+          (n.uploadedByName || '').toLowerCase().includes(kw) ||
+          (n.uploadedBy || '').toLowerCase().includes(kw) ||
+          (n.studentId || '').toLowerCase().includes(kw)
+        );
+      }
+
+      if (sub) {
+        notesList = notesList.filter(n => (n.subject || '').toLowerCase().includes(sub));
+      }
+
+      notesList.sort((a,b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+      document.getElementById('notesCountBar').textContent = notesList.length + ' note' + (notesList.length !== 1 ? 's' : '') + ' available in system';
+
+      if (notesList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:3rem; color:#64748b;">No notes found matching your criteria.</td></tr>`;
+        return;
+      }
+
+      notesList.forEach(note => {
+        const label = fileTypeLabel(note.fileName);
+        const tr    = document.createElement('tr');
+
+        tr.innerHTML = `
+          <td>
+            <strong>${note.title}</strong>
+            <small class="table-secondary">${note.semester || 'Academic'}</small>
+          </td>
+          <td><span class="subject-tag">${note.subject}</span></td>
+          <td>${note.uploadedByName || 'Student'}<br><small style="color:#64748b;">${note.uploadedBy}</small></td>
+          <td><strong style="color:#5b4bdb;">${note.studentId || 'STU'}</strong></td>
+          <td>${label} • ${note.fileName || 'file'}</td>
+          <td style="text-align:center; font-weight:700;">${note.downloads || 0}</td>
+          <td>${formatTime(note.uploadedAt)}</td>
+          <td>
+            <button class="action-btn" onclick="adminDownloadNote('${note.id}', '${(note.fileName || 'study-note').replace(/'/g, "\\'")}')" style="color:#5b4bdb;" title="Download file">↓ Download</button>
+            <button class="delete-icon" onclick="adminDeleteNote('${note.id}', '${note.title.replace(/'/g, "\\'")}')" title="Delete Note" style="color:#ef4444; font-weight:700; margin-left:6px;">🗑️ Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.adminDownloadNote = async function(id, fileName) {
+      try {
+        await downloadApiNote(id, fileName);
+        showToast('✅ Download initiated for ' + fileName, 'success');
+        renderAdminNotesTable();
+      } catch (error) {
+        showToast('❌ ' + error.message, 'error');
+      }
+    };
+
+    window.adminDeleteNote = async function(id, title) {
+      if (!confirm('Are you sure you want to DELETE note "' + title + '"? It will be removed from all student views and storage.')) {
+        return;
+      }
+
+      try {
+        await apiFetch('/notes/' + id, { method: 'DELETE' });
+      } catch (error) {
+        // Fallback to local storage deletion
+        const localNotes = getNotes().filter(n => String(n.id) !== String(id));
+        saveNotes(localNotes);
+        removeNoteFile(id);
+        logActivity(admin.name, 'admin', 'Admin Note Deletion', 'Deleted note: ' + title);
+      }
+
+      showToast('🗑️ Note deleted from entire system.', 'success');
+      await renderAdminNotesTable();
+    };
+
+    renderAdminNotesTable();
+  }
+</script>
+</body>
+</html>

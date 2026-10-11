@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Notes Sharing System</title>
+    <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<header class="landing-nav">
+    <div class="logo">
+        <div class="logo-icon">S</div>
+        <div>
+            <h2>StudyShare</h2>
+            <span>Student Notes Sharing System</span>
+        </div>
+    </div>
+
+    <nav>
+        <a href="index.html" class="active">Home</a>
+    </nav>
+
+    <a href="role-select.html" class="btn-primary landing-nav-cta">Enter StudyShare <span aria-hidden="true">&#8594;</span></a>
+</header>
+
+<main>
+
+<section class="landing-hero">
+    <div class="landing-hero-copy">
+        <span class="badge">STUDENT NOTES SHARING SYSTEM</span>
+        <h1>Study smarter with shared notes.</h1>
+        <p>Upload, find, and manage academic notes in one dependable place.</p>
+        <div class="landing-hero-actions">
+            <a href="role-select.html" class="btn-primary landing-main-cta">Choose your role <span aria-hidden="true">&#8594;</span></a>
+        </div>
+    </div>
+</section>
+
+<section class="landing-metrics" aria-label="Platform statistics">
+
+    <!-- Platform Live Metrics -->
+    <div class="landing-metrics-row">
+        <div>
+            <strong id="idxTotalNotes" style="font-size: 28px; font-weight: 800; color: var(--primary); display: block;">0</strong>
+            <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Uploaded Notes</span>
+        </div>
+        <div class="landing-metric-divider">
+            <strong id="idxTotalStudents" style="font-size: 28px; font-weight: 800; color: var(--primary); display: block;">0</strong>
+            <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Registered Students</span>
+        </div>
+        <div class="landing-metric-divider">
+            <strong id="idxTotalSubjects" style="font-size: 28px; font-weight: 800; color: var(--primary); display: block;">0</strong>
+            <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Subjects Covered</span>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<footer class="landing-footer">
+    <div class="logo">
+        <div class="logo-icon footer-logo-icon">S</div>
+        <h3 style="font-size:16px;">StudyShare</h3>
+    </div>
+    <p>© 2026 StudyShare</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="Script.js"></script>
+<script>
+    async function loadLandingMetrics() {
+        try {
+            const stats = await apiFetch('/dashboard/stats');
+            document.getElementById('idxTotalNotes').textContent = stats.totalNotes || 0;
+            document.getElementById('idxTotalStudents').textContent = stats.totalStudents || 0;
+            document.getElementById('idxTotalSubjects').textContent = stats.totalSubjects || 0;
+        } catch (e) {
+            document.getElementById('idxTotalNotes').textContent = '0';
+            document.getElementById('idxTotalStudents').textContent = '0';
+            document.getElementById('idxTotalSubjects').textContent = '0';
+        }
+    }
+    loadLandingMetrics();
+</script>
+
+</body>
+</html>

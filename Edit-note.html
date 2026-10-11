@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Note - StudyShare</title>
+  <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+  <header class="dashboard-nav">
+    <div class="logo">
+      <div class="logo-icon">S</div>
+      <div><h2>StudyShare</h2><span>Student Portal</span></div>
+    </div>
+    <nav>
+      <a href="student-dashboard.html">Dashboard</a>
+      <a href="search.html">Search Notes</a>
+      <a href="upload.html">Upload Notes</a>
+      <a class="active" href="my-notes.html">My Notes</a>
+    </nav>
+    <div class="user-menu">
+      <div class="avatar" id="userAvatar">S</div>
+      <strong id="userName">Student</strong>
+      <a href="#" onclick="logout()" style="margin-left:.6rem; font-size:.85rem; color:#ef4444; font-weight:700;">⎋ Logout</a>
+    </div>
+  </header>
+
+  <main class="form-page">
+    <div class="page-heading">
+      <span class="badge">EDIT NOTE DETAILS</span>
+      <h1>Edit Study Material</h1>
+      <p>Update the information of your uploaded study note.</p>
+    </div>
+
+    <div class="upload-layout">
+      <div class="form-card">
+        <div id="notFoundMsg" style="display:none; text-align:center; padding:3rem; color:#ef4444;">
+          <p style="font-size:2.5rem; margin-bottom:10px;">❌</p>
+          <h3>Note Not Found</h3>
+          <p style="color:#64748b; font-size:0.9rem; margin-bottom:20px;">The requested note was not found or you do not have permission to edit it.</p>
+          <a href="my-notes.html" class="btn-primary">← Back to My Notes</a>
+        </div>
+
+        <form id="editForm" onsubmit="handleEditSubmit(event)" style="display:none;">
+
+          <div class="form-group">
+            <label>Note Title *</label>
+            <input id="editTitle" type="text" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Subject *</label>
+              <select id="editSubject" required>
+                <option value="Data Structures">Data Structures</option>
+                <option value="Database Management">Database Management</option>
+                <option value="Machine Learning">Machine Learning</option>
+                <option value="Operating Systems">Operating Systems</option>
+                <option value="Computer Networks">Computer Networks</option>
+                <option value="Python Programming">Python Programming</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Web Technologies">Web Technologies</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Semester / Unit *</label>
+              <select id="editSemester" required>
+                <option value="Semester 1">Semester 1</option>
+                <option value="Semester 2">Semester 2</option>
+                <option value="Semester 3">Semester 3</option>
+                <option value="Semester 4">Semester 4</option>
+                <option value="Semester 5">Semester 5</option>
+                <option value="Semester 6">Semester 6</option>
+                <option value="Semester 7">Semester 7</option>
+                <option value="Semester 8">Semester 8</option>
+                <option value="Unit 1">Unit 1</option>
+                <option value="Unit 2">Unit 2</option>
+                <option value="Unit 3">Unit 3</option>
+                <option value="Unit 4">Unit 4</option>
+                <option value="Unit 5">Unit 5</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="editDesc" rows="4" placeholder="Update the description..."></textarea>
+          </div>
+
+          <div class="form-group" style="padding:14px; background:#f8fafc; border-radius:10px; border:1px solid #e2e8f0; margin-bottom:18px;">
+            <p style="margin:0; font-size:13px; color:#475569;">Current File: <strong id="currentFileName" style="color:#1e293b;"></strong></p>
+            <label style="display:block; margin-top:10px; font-size:13px; font-weight:700; color:#334155;">Replace Note File (Optional — PDF, DOC, DOCX, PPT, PPTX)</label>
+            <input type="file" id="editFileInput" accept=".pdf,.doc,.docx,.ppt,.pptx" style="margin-top:6px; width:100%;">
+            <small style="color:#64748b; font-size:11px; display:block; margin-top:4px;">Leave empty to keep current file attached.</small>
+          </div>
+
+          <div style="display:flex; gap:12px; margin-top:20px;">
+            <a href="my-notes.html" class="btn-outline" style="flex:1; text-align:center;">Cancel</a>
+            <button type="submit" class="btn-primary" style="flex:2;">Save Changes ✓</button>
+          </div>
+
+        </form>
+      </div>
+
+      <div class="upload-side">
+        <div class="info-card">
+          <div class="feature-icon">✏️</div>
+          <h3>Editing Advice</h3>
+          <ul>
+            <li>Keep the title clear and accurate.</li>
+            <li>Ensure the correct subject and semester are chosen.</li>
+            <li>You can update the note details or attach a new document file.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="Script.js"></script>
+  <script>
+    const user = authGuard('student');
+    if (user) {
+      document.getElementById('userName').textContent   = user.name || 'Student';
+      document.getElementById('userAvatar').textContent = (user.name || 'S')[0].toUpperCase();
+
+      const params = new URLSearchParams(window.location.search);
+      const noteId = params.get('id');
+
+      function ensureOption(selectEl, value) {
+        if (!value) return;
+        const exists = Array.from(selectEl.options).some(opt => opt.value.toLowerCase() === value.toLowerCase());
+        if (!exists) {
+          const newOpt = document.createElement('option');
+          newOpt.value = value;
+          newOpt.textContent = value;
+          selectEl.appendChild(newOpt);
+        }
+        selectEl.value = value;
+      }
+
+      async function loadNoteDetails() {
+        if (!noteId) {
+          document.getElementById('notFoundMsg').style.display = 'block';
+          return;
+        }
+        let targetNote = null;
+
+        // Strategy 1: Fetch directly from API by ID
+        try {
+          const data = await apiFetch('/notes/' + noteId);
+          if (data && data.note) targetNote = data.note;
+        } catch (error) {}
+
+        // Strategy 2: Fetch student's notes from API
+        if (!targetNote) {
+          try {
+            const myNotes = await getApiNotes('mine=true');
+            if (Array.isArray(myNotes)) {
+              targetNote = myNotes.find(n => String(n.id) === String(noteId));
+            }
+          } catch (error) {}
+        }
+
+        // Strategy 3: Fetch all public notes from API
+        if (!targetNote) {
+          try {
+            const allNotes = await getApiNotes();
+            if (Array.isArray(allNotes)) {
+              targetNote = allNotes.find(n => String(n.id) === String(noteId));
+            }
+          } catch (error) {}
+        }
+
+        // Strategy 4: Fallback to local storage getNotes()
+        if (!targetNote) {
+          const localNotes = getNotes();
+          targetNote = localNotes.find(n => String(n.id) === String(noteId));
+        }
+
+        if (!targetNote) {
+          document.getElementById('notFoundMsg').style.display = 'block';
+          return;
+        }
+
+        document.getElementById('notFoundMsg').style.display = 'none';
+        document.getElementById('editForm').style.display = 'block';
+        document.getElementById('editTitle').value = targetNote.title || '';
+        document.getElementById('editDesc').value = targetNote.description || '';
+        document.getElementById('currentFileName').textContent = targetNote.fileName || 'study-note.pdf';
+
+        const subjectSel = document.getElementById('editSubject');
+        const semesterSel = document.getElementById('editSemester');
+        ensureOption(subjectSel, targetNote.subject);
+        ensureOption(semesterSel, targetNote.semester);
+      }
+
+      async function handleEditSubmit(e) {
+        e.preventDefault();
+        const title = document.getElementById('editTitle').value.trim();
+        const subject = document.getElementById('editSubject').value;
+        const semester = document.getElementById('editSemester').value;
+        const description = document.getElementById('editDesc').value.trim();
+        const fileInput = document.getElementById('editFileInput');
+
+        if (!title || !subject || !semester) {
+          showToast('❌ Title, subject, and semester are required.', 'error');
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('title', title);
+        formData.append('subject', subject);
+        formData.append('semester', semester);
+        formData.append('description', description);
+        if (fileInput && fileInput.files && fileInput.files[0]) {
+          const validation = validateFile(fileInput.files[0]);
+          if (!validation.ok) {
+            showToast(validation.msg, 'error');
+            return;
+          }
+          formData.append('file', fileInput.files[0]);
+        }
+
+        try {
+          await apiFetch('/notes/' + noteId, {
+            method: 'PUT',
+            body: formData
+          });
+          showToast('✅ Note updated successfully!', 'success');
+          setTimeout(() => { window.location.href = 'my-notes.html'; }, 800);
+        } catch (error) {
+          // Local fallback edit
+          const localNotes = getNotes();
+          const noteIndex = localNotes.findIndex(n => String(n.id) === String(noteId));
+          if (noteIndex !== -1) {
+            localNotes[noteIndex].title = title;
+            localNotes[noteIndex].subject = subject;
+            localNotes[noteIndex].semester = semester;
+            localNotes[noteIndex].description = description;
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+              localNotes[noteIndex].fileName = fileInput.files[0].name;
+              localNotes[noteIndex].fileType = fileInput.files[0].type;
+              localNotes[noteIndex].fileSize = fileInput.files[0].size;
+            }
+            saveNotes(localNotes);
+            logActivity(user.name, 'student', 'Note Edit', 'Updated note: ' + title);
+            showToast('✅ Note updated successfully!', 'success');
+            setTimeout(() => { window.location.href = 'my-notes.html'; }, 800);
+          } else {
+            showToast('❌ ' + error.message, 'error');
+          }
+        }
+      }
+
+      loadNoteDetails();
+    }
+  </script>
+</body>
+</html>

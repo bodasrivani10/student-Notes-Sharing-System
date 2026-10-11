@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://YOUR_RENDER_BACKEND.onrender.com/api/$1"
+    },
+    {
+      "source": "/search.html",
+      "destination": "/Search.html"
+    },
+    {
+      "source": "/upload.html",
+      "destination": "/Upload.html"
+    },
+    {
+      "source": "/my-notes.html",
+      "destination": "/My-notes.html"
+    },
+    {
+      "source": "/login.html",
+      "destination": "/Login.html"
+    },
+    {
+      "source": "/profile.html",
+      "destination": "/Profile.html"
+    },
+    {
+      "source": "/students.html",
+      "destination": "/Students.html"
+    },
+    {
+      "source": "/manage-notes.html",
+      "destination": "/Manage-notes.html"
+    },
+    {
+      "source": "/admin-dashboard.html",
+      "destination": "/Admin-Dashboard.html"
+    },
+    {
+      "source": "/activity.html",
+      "destination": "/Activity.html"
+    },
+    {
+      "source": "/edit-note.html",
+      "destination": "/Edit-note.html"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/Index.html"
+    },
+    {
+      "source": "/",
+      "destination": "/Index.html"
+    }
+  ]
+}

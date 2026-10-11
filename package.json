@@ -1,0 +1,22 @@
+{
+  "name": "studyshare",
+  "version": "1.0.0",
+  "description": "Student Notes Sharing System",
+  "main": "backend/src/server.js",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "dev": "node --watch backend/src/server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "multer": "^2.4.0",
+    "mysql2": "^3.12.0",
+    "sqlite3": "^6.0.1",
+    "cloudinary": "^2.5.1"
+  }
+}

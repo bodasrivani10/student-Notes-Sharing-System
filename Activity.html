@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Activity Log - StudyShare Admin</title>
+<link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<header class="dashboard-nav" style="border-bottom: 2px solid #10b981;">
+  <div class="logo">
+    <div class="logo-icon" style="background:#10b981;">S</div>
+    <div><h2>StudyShare</h2><span style="color:#10b981; font-weight:700;">Admin Portal</span></div>
+  </div>
+  <nav>
+    <a href="admin-dashboard.html">Dashboard</a>
+    <a href="students.html">Registered Students</a>
+    <a href="manage-notes.html">All Uploaded Notes</a>
+    <a class="active" href="activity.html">Activity Log</a>
+  </nav>
+  <div class="user-menu">
+    <div class="avatar" style="background:#10b981;">A</div>
+    <strong id="adminName">Administrator</strong>
+    <a href="#" onclick="logout()" style="margin-left:.8rem; font-size:.85rem; color:#f03434; font-weight:700;">⎋ Logout</a>
+  </div>
+</header>
+
+<main class="dashboard-container">
+
+  <section class="page-heading">
+    <span class="badge" style="background:#f3f6f4; color:#059669;">SYSTEM AUDIT LOG</span>
+    <h1>Activity Log</h1>
+  </section>
+
+  <div class="table-panel" style="padding:22px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+      <div style="display:flex; gap:10px; align-items:center;">
+        <label style="font-size:13px; font-weight:600; color:#4a5b74;">Filter Activity:</label>
+        <select id="actionFilter" onchange="renderActivityTimeline()" style="padding:8px 14px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
+          <option value="">All System Activities</option>
+          <option value="Student registration">Student Registrations</option>
+          <option value="Student login">Student Logins</option>
+          <option value="Admin login">Admin Logins</option>
+          <option value="Note Upload">Note Uploads</option>
+          <option value="Note Download">Note Downloads</option>
+          <option value="Note Edit">Note Edits</option>
+          <option value="Note Deletion">Note Deletions</option>
+          <option value="Student Deactivation">Student Deactivations</option>
+          <option value="Student Activation">Student Activations</option>
+          <option value="Admin Note Deletion">Admin Note Deletions</option>
+        </select>
+      </div>
+
+      <button class="btn-outline" onclick="handleClearActivities()" style="padding:8px 16px; font-size:12px; border-color:#ef4444; color:#ef4444;">
+        🗑️ Clear Activity Log
+      </button>
+    </div>
+
+    <div id="activityCountLabel" style="color:#64748b; font-size:13px; font-weight:600; margin-bottom:15px;"></div>
+
+    <div class="timeline" id="activityTimeline"></div>
+  </div>
+
+</main>
+
+<script src="config.js"></script>
+<script src="Script.js"></script>
+<script>
+  const admin = authGuard('admin');
+  document.getElementById('adminName').textContent = admin.name || 'Administrator';
+
+  const iconsMap = {
+    'Student registration'     : '👤',
+    'Student login'            : '🔐',
+    'Student logout'           : '👋',
+    'Admin login'              : '🛡️',
+    'Note Upload'              : '⬆️',
+    'Note Download'            : '📥',
+    'Note Edit'                : '✏️',
+    'Note Deletion'            : '🗑️',
+    'Student Activation'       : '🔓',
+    'Student Deactivation'     : '🔒',
+    'Student Account Deletion' : '🗑️',
+    'Admin Note Deletion'      : '🚨'
+  };
+
+  async function renderActivityTimeline() {
+    const filter = document.getElementById('actionFilter').value;
+    const timelineContainer = document.getElementById('activityTimeline');
+    timelineContainer.innerHTML = '';
+
+    let activities = [];
+    try {
+      const data = await apiFetch('/dashboard/activities?limit=300');
+      activities = data.activities || [];
+    } catch (error) {
+      showToast('❌ ' + error.message, 'error');
+      return;
+    }
+
+    if (filter) {
+      activities = activities.filter(a => a.action === filter);
+    }
+
+    document.getElementById('activityCountLabel').textContent =
+      activities.length + ' event' + (activities.length !== 1 ? 's' : '') + ' in audit log';
+
+    if (activities.length === 0) {
+      timelineContainer.innerHTML = `
+        <div style="text-align:center; padding:3rem 1rem; color:#64748b;">
+          <p style="font-size:2.5rem; margin-bottom:8px;">📋</p>
+          <p style="font-size:0.95rem;">No activity events recorded.</p>
+        </div>
+      `;
+      return;
+    }
+
+    activities.forEach(act => {
+      const icon = iconsMap[act.action] || '📌';
+      const rawDate = act.created_at || act.dateTime;
+      const formattedDate = rawDate ? new Date(rawDate).toLocaleString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      }) : 'Recent';
+
+      const div = document.createElement('div');
+      div.className = 'timeline-item';
+      div.innerHTML = `
+        <div class="timeline-dot">${icon}</div>
+        <div class="timeline-content" style="flex:1;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>${act.action || 'Event'}</h3>
+            <span style="font-size:11px; color:#94a3b8; font-weight:600;">${formattedDate}</span>
+          </div>
+          <p style="margin:4px 0 6px; color:#334155;">${act.description || ''}</p>
+          <small style="color:#64748b; font-size:11px;">
+            User: <strong>${act.user_name || act.user || 'Unknown'}</strong> | Role: <span style="text-transform:capitalize; font-weight:600;">${act.role || 'system'}</span>
+          </small>
+        </div>
+      `;
+      timelineContainer.appendChild(div);
+    });
+  }
+
+  window.handleClearActivities = function() {
+    showToast('ℹ️ System activities are maintained directly in the backend audit database.', 'info');
+  };
+
+  renderActivityTimeline();
+</script>
+</body>
+</html>
