@@ -36,6 +36,8 @@ router.post('/register', async (req, res, next) => {
     );
     await addActivity(name.trim(), 'student', 'Student registration', `Registered student account (${studentId.trim()})`);
     const [rows] = await pool.query('SELECT * FROM students WHERE id = ?', [result.insertId]);
+    console.log(`\n🎉 [SQL INSERT] New student registered in database:`);
+    console.log(`   Table: students | ID: ${studentId.trim()} | Name: ${name.trim()} | Email: ${email.trim()}\n`);
     return res.status(201).json({ student: publicStudent(rows[0]) });
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'Email or student ID is already registered.' });
@@ -63,6 +65,7 @@ router.post('/login', async (req, res, next) => {
 
     const safeUser = role === 'student' ? publicStudent(user) : publicAdmin(user);
     await addActivity(user.name, role, `${role === 'admin' ? 'Admin' : 'Student'} login`, `${user.name} logged in.`);
+    console.log(`\n🔑 [USER LOGIN] Role: ${role.toUpperCase()} | Name: ${user.name} | Email: ${user.email}\n`);
     return res.json({ token: tokenFor(user, role), user: { ...safeUser, role } });
   } catch (error) {
     return next(error);

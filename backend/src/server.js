@@ -45,6 +45,14 @@ app.use(morgan('dev'));
 app.use('/api/auth', authRoutes);
 app.use('/api/notes', notesRoutes.router);
 app.use('/api/dashboard', dashboardRoutes);
+app.get('/api', (_req, res) => {
+  return res.json({
+    status: 'ok',
+    message: 'StudyShare API server is active',
+    frontend: '/'
+  });
+});
+
 app.get('/api/health', async (_req, res) => {
   try {
     await checkDatabase();
@@ -90,7 +98,12 @@ app.use((error, _req, res, _next) => {
 
 checkDatabase()
   .then(() => {
-    const server = app.listen(port, '0.0.0.0', () => console.log(`StudyShare backend running on port ${port}`));
+    const server = app.listen(port, '0.0.0.0', () => {
+      console.log(`StudyShare server running on port ${port}`);
+      console.log(`➜ Home Page:          http://localhost:${port}/`);
+      console.log(`➜ Student Dashboard:  http://localhost:${port}/student-dashboard.html`);
+      console.log(`➜ Login Page:         http://localhost:${port}/Login.html`);
+    });
     server.on('error', (error) => {
       if (error.code === 'EADDRINUSE') {
         console.error(`Port ${port} is already in use. Stop the existing backend (Ctrl+C in its terminal) before starting another one.`);
