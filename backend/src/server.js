@@ -20,19 +20,42 @@ const port = Number(process.env.PORT || 3000);
 const rootDir = path.resolve(__dirname, '..', '..');
 ensureUploadDirectory(uploadDir);
 
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
+const configuredFrontend = process.env.FRONTEND_URL || process.env.CORS_ORIGIN;
+const allowedOrigins = configuredFrontend
+  ? configuredFrontend.split(',').map(o => o.trim()).filter(Boolean)
   : null;
 
 app.use(cors({
   origin: (origin, callback) => {
+    // Allow non-browser requests (Postman, curl, server-to-server, health checks)
     if (!origin) return callback(null, true);
-    if (!allowedOrigins || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-      return callback(null, true);
+
+    // If FRONTEND_URL or CORS_ORIGIN is explicitly set
+    if (allowedOrigins) {
+      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      // Support subdomains if wildcard pattern provided like *.vercel.app
+      for (const pattern of allowedOrigins) {
+        if (pattern.startsWith('*.') && origin.endsWith(pattern.slice(1))) {
+          return callback(null, true);
+        }
+      }
     }
-    if (origin.endsWith('.vercel.app') || origin.includes('localhost') || origin.includes('127.0.0.1')) {
-      return callback(null, true);
+
+    // Always allow localhost in development or testing
+    if (process.env.NODE_ENV !== 'production') {
+      if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
+        return callback(null, true);
+      }
     }
+
+    // In production, reject unauthorized origins if allowedOrigins was specified
+    if (allowedOrigins) {
+      return callback(new Error(`CORS blocked for origin: ${origin}. Add it to FRONTEND_URL in backend environment.`));
+    }
+
+    // Default: allow origin if no restrictive FRONTEND_URL was set
     return callback(null, true);
   },
   credentials: true,
@@ -56,9 +79,11 @@ app.get('/api', (_req, res) => {
 app.get('/api/health', async (_req, res) => {
   try {
     await checkDatabase();
-    return res.json({ status: 'ok', database: 'connected' });
-  } catch {
-    return res.status(503).json({ status: 'error', database: 'unavailable' });
+    const mode = await require('./db').getDbMode();
+    return res.json({ server: 'ok', database: 'connected', engine: mode });
+  } catch (err) {
+    console.error('Health check database error:', err.message);
+    return res.status(503).json({ server: 'ok', database: 'disconnected', error: err.message });
   }
 });
 

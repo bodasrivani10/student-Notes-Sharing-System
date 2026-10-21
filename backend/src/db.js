@@ -323,14 +323,14 @@ async function getDbMode() {
     return 'sqlite';
   }
 
-  // Parse Aiven Service URI or individual environment variables
+  // Support both standard DB_* and MYSQL_* environment variable names
   const connUri = process.env.MYSQL_URL || process.env.DATABASE_URL;
-  let host = process.env.MYSQL_HOST || '127.0.0.1';
-  let targetPort = Number(process.env.MYSQL_PORT || 3307);
-  let user = process.env.MYSQL_USER || 'root';
-  let password = process.env.MYSQL_PASSWORD || 'Passw#2024';
-  let database = process.env.MYSQL_DATABASE || 'studyshare';
-  let requireSsl = process.env.MYSQL_SSL === 'true' || process.env.MYSQL_SSL_MODE === 'REQUIRED';
+  let host = process.env.DB_HOST || process.env.MYSQL_HOST || '127.0.0.1';
+  let targetPort = Number(process.env.DB_PORT || process.env.MYSQL_PORT || 3306);
+  let user = process.env.DB_USER || process.env.MYSQL_USER || 'root';
+  let password = process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : (process.env.MYSQL_PASSWORD || 'Passw#2024');
+  let database = process.env.DB_NAME || process.env.MYSQL_DATABASE || 'studyshare';
+  let requireSsl = process.env.DB_SSL === 'true' || process.env.MYSQL_SSL === 'true' || process.env.MYSQL_SSL_MODE === 'REQUIRED';
 
   if (connUri) {
     try {
@@ -349,15 +349,16 @@ async function getDbMode() {
     }
   }
 
-  const isAiven = host.includes('aivencloud.com') || requireSsl;
+  const isRemoteCloud = host.includes('aivencloud.com') || host.includes('render.com') || host.includes('aws') || host.includes('clever-cloud') || requireSsl;
   let sslOptions = undefined;
 
-  if (isAiven) {
+  if (isRemoteCloud) {
     sslOptions = {
-      rejectUnauthorized: process.env.MYSQL_SSL_REJECT_UNAUTHORIZED === 'true'
+      rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true' || process.env.MYSQL_SSL_REJECT_UNAUTHORIZED === 'true'
     };
-    if (process.env.MYSQL_CA_CERT) {
-      sslOptions.ca = process.env.MYSQL_CA_CERT;
+    const caCert = process.env.DB_CA_CERT || process.env.MYSQL_CA_CERT;
+    if (caCert) {
+      sslOptions.ca = caCert;
     }
   }
 
@@ -399,16 +400,16 @@ async function getDbMode() {
     await initMysqlTables(tempPool);
     mysqlPool = tempPool;
     dbMode = 'mysql';
-    console.log(`✅ Connected to MySQL database at ${host}:${targetPort} (database: ${database}${isAiven ? ', SSL enabled' : ''}).`);
+    console.log(`✅ Connected to MySQL database at ${host}:${targetPort} (database: ${database}${isRemoteCloud ? ', SSL enabled' : ''}).`);
     return 'mysql';
   } catch (mysqlErr) {
-    if (process.env.NODE_ENV === 'production' || process.env.ALLOW_SQLITE_FALLBACK === 'true') {
-      console.warn(`MySQL connection failed (${mysqlErr.message}). Automatically falling back to SQLite database for hosting.`);
+    if (process.env.ALLOW_SQLITE_FALLBACK === 'true') {
+      console.warn(`MySQL connection failed (${mysqlErr.message}). Explicit fallback ALLOW_SQLITE_FALLBACK=true active; switching to SQLite.`);
       sqliteDb = await initSqliteDb();
       dbMode = 'sqlite';
       return 'sqlite';
     }
-    throw new Error(`Could not connect to MySQL at ${host}:${targetPort}; refusing to switch databases because that can hide registered accounts. (${mysqlErr.message})`);
+    throw new Error(`Could not connect to MySQL at ${host}:${targetPort}. Please verify your DB_HOST, DB_USER, DB_PASSWORD, DB_PORT, and DB_NAME environment variables. Details: ${mysqlErr.message}`);
   }
 }
 
