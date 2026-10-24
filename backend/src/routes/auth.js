@@ -21,8 +21,12 @@ async function addActivity(userName, role, action, description) {
 router.post('/register', async (req, res, next) => {
   try {
     const { name, studentId, email, password, branch = '', year = '' } = req.body;
-    if (!name || !studentId || !email || !password) {
+    const fullName = typeof name === 'string' ? name.trim() : '';
+    if (!fullName || !studentId || !email || !password) {
       return res.status(400).json({ message: 'Name, student ID, email, and password are required.' });
+    }
+    if (!/^[\p{L} ]+$/u.test(fullName)) {
+      return res.status(400).json({ message: 'Name can contain letters and spaces only.' });
     }
     if (password.length < 6) {
       return res.status(400).json({ message: 'Password must contain at least 6 characters.' });
@@ -32,12 +36,12 @@ router.post('/register', async (req, res, next) => {
     const [result] = await pool.query(
       `INSERT INTO students (student_id, name, email, password_hash, branch, year)
        VALUES (?, ?, LOWER(?), ?, ?, ?)`,
-      [studentId.trim(), name.trim(), email.trim(), passwordHash, branch, year]
+      [studentId.trim(), fullName, email.trim(), passwordHash, branch, year]
     );
-    await addActivity(name.trim(), 'student', 'Student registration', `Registered student account (${studentId.trim()})`);
+    await addActivity(fullName, 'student', 'Student registration', `Registered student account (${studentId.trim()})`);
     const [rows] = await pool.query('SELECT * FROM students WHERE id = ?', [result.insertId]);
     console.log(`\n🎉 [SQL INSERT] New student registered in database:`);
-    console.log(`   Table: students | ID: ${studentId.trim()} | Name: ${name.trim()} | Email: ${email.trim()}\n`);
+    console.log(`   Table: students | ID: ${studentId.trim()} | Name: ${fullName} | Email: ${email.trim()}\n`);
     return res.status(201).json({ student: publicStudent(rows[0]) });
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'Email or student ID is already registered.' });

@@ -32,7 +32,8 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Full Name *</label>
-                    <input id="reg_name" type="text" placeholder="John Doe" required>
+                    <input id="reg_name" type="text" placeholder="John Doe" autocomplete="name" required>
+                    <small>Letters and spaces only.</small>
                 </div>
                 <div class="form-group">
                     <label>Student ID *</label>
@@ -97,6 +98,11 @@
 <script src="config.js"></script>
 <script src="Script.js"></script>
 <script>
+  const nameInput = document.getElementById('reg_name');
+  nameInput.addEventListener('input', () => {
+    nameInput.value = nameInput.value.replace(/[^\p{L} ]/gu, '');
+  });
+
   async function handleStudentRegister(event) {
     event.preventDefault();
 
@@ -110,6 +116,11 @@
 
     if (!name || !studentId || !email || !password || !confirm) {
       showToast('❌ Please fill in all required fields.', 'error');
+      return;
+    }
+
+    if (!/^[\p{L} ]+$/u.test(name)) {
+      showToast('❌ Name can contain letters and spaces only.', 'error');
       return;
     }
 
